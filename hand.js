@@ -29,7 +29,7 @@ const FINGER_COLOR = Color.WHITE;//BLUE;
 
 const HandPosition = Enum.define(
 	"CURVE", "FLAT", "CONE", "CROSSED",
-	"PINCH", "UNPINCH", "MITTEN",
+	"PINCH", "UNPINCH", "MITTEN", "THUMBS_UP",
 	"DOUBLE_POINT", "FIST", "CUP", "CLAW",
 	"ONE", "TWO", "THREE", "FOUR", "FIVE"
 );
@@ -80,12 +80,19 @@ const HAND_POSITION_SHAPES = new Map([
 	}],
 	[HandPosition.DOUBLE_POINT, {
 		splay: -0.2,
-		fingerBends: [0, 0, 1, 1],
+		fingerBends: [0, 0, 1, 1]
 	}],
 	[HandPosition.FIST, {
 		fingerBends: [0.9, 0.85, 0.8, 0.7],
 		baseFingerBends: [1, 1, 1, 1],
-		thumbBend: 1,
+		thumbBend: 1
+	}],
+	[HandPosition.THUMBS_UP, {
+		fingerBends: [0.9, 0.85, 0.8, 0.7],
+		baseFingerBends: [1, 1, 1, 1],
+		thumbBend: 0,
+		thumbExtension: 0.5,
+		thumbAngle: -0.5
 	}],
 	[HandPosition.CROSSED, {
 		splay: -0.7,

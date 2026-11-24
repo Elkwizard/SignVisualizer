@@ -3,6 +3,10 @@ const TORSO_HEIGHT = SHOULDER_WIDTH * 1.5;
 const TORSO_THICKNESS = UPPER_ARM_WIDTH * 1.5;
 const NECK_HEIGHT = TORSO_THICKNESS;
 const HEAD_HEIGHT = SHOULDER_WIDTH * 0.6;
+const HEAD = new Sphere(
+	Vector3.y(-NECK_HEIGHT - HEAD_HEIGHT / 2),
+	HEAD_HEIGHT / 2
+);
 
 // places
 const SHOULDER = Vector3.x(SHOULDER_WIDTH / 2);
@@ -35,6 +39,10 @@ const onChest = (x, y, z = 0) => {
 	);
 };
 
+const onHead = v => {
+	new Sphere()
+};
+
 class Body {
 	constructor(position) {
 		this.position = position;
@@ -49,20 +57,20 @@ class Body {
 		]);
 	}
 	draw(leftArm, rightArm) {
+		renderer.save();
+		renderer.translate(this.position);
+		
 		const torso = Prism.fromDimensions(
 			SHOULDER_WIDTH, TORSO_HEIGHT, TORSO_THICKNESS
 		).move(Vector3.y(TORSO_HEIGHT / 2));
 		renderer.draw(TORSO_COLOR).shape(torso);
 
-		const headRadius = HEAD_HEIGHT / 2;
-		const headOffset = Vector3.y(NECK_HEIGHT + headRadius);
-		const headPosition = torso.middle
-			.minus(Vector3.y(TORSO_HEIGHT / 2))
-			.minus(headOffset);
-		renderer.draw(HEAD_COLOR).sphere(headPosition, headRadius);
+		renderer.draw(HEAD_COLOR).sphere(HEAD);
 
 		leftArm.draw(this, true);
 		rightArm.draw(this, false);
+
+		renderer.restore();
 	}
 }
 

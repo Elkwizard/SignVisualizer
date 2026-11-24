@@ -79,22 +79,28 @@ class Sign {
 			framesOf(right)
 		);
 	}
-	static staticHands(hand, pointer, roll, left, right = left) {
-		const framesOf = poses => poses.map(
+	static staticHands(hand, pointer, roll, left, right = left, rollOver = false) {
+		const framesOf = (poses, left) => poses.map(
 			([duration, position]) => [
 				duration, ArmPose.create(
-					position, pointer, roll, hand
+					position, pointer, roll + rollOver * left * Math.PI,
+					hand
 				)
 			]
 		);
-		return Sign.smooth(framesOf(left), framesOf(right));
+		return Sign.smooth(framesOf(left, true), framesOf(right, false));
+	}
+	static gesture(hand, pointer, roll, ...positions) {
+		return Sign.staticHands(
+			hand, pointer, roll,
+			[], positions.map(pos => [1, pos])
+		).for(1);
 	}
 	static heldUp(hand, roll = 0) {
-		return Sign.staticHands(
+		return Sign.gesture(
 			hand,
 			new Vector3(0, -1, 0.1), roll,
-			[],
-			[[1, onChest(1.3, -1.5, 20)]]
+			onChest(1.3, -1.5, 20)
 		);
 	}
 }
@@ -122,7 +128,8 @@ signs.More = Sign.staticHands(
 	[
 		[0.2, atDistance("y", 0.1)],
 		[0.8, atDistance("y", 2)],
-	]
+	],
+	true
 );
 
 signs.Less = signs.More.backward;
@@ -193,6 +200,13 @@ signs.Odd = Sign.sequence([
 
 signs.It = Sign.heldUp(HandPosition.CROSSED);
 signs.Be = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
+
+signs.Back = Sign.gesture(
+	HandPosition.THUMBS_UP,
+	new Vector3(-1, -1, -0.1), 0,
+	onChest(-0.8, -1.2, 10),
+	onChest(-1, -1.4, 0)
+);
 
 // automatically added to requests by browsers
 // so if you went to example.com, it would redirect to
