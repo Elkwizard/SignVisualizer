@@ -81,9 +81,10 @@ class Sign {
 	}
 	static staticHands(hand, pointer, roll, left, right = left, rollOver = false) {
 		const framesOf = (poses, left) => poses.map(
-			([duration, position]) => [
+			([duration, position, currPointer = pointer, currRoll = roll]) => [
 				duration, ArmPose.create(
-					position, pointer, roll + rollOver * left * Math.PI,
+					position, currPointer,
+					currRoll + rollOver * left * Math.PI,
 					hand
 				)
 			]
@@ -207,6 +208,36 @@ signs.Back = Sign.gesture(
 	onChest(-0.8, -1.2, 10),
 	onChest(-1, -1.4, 0)
 );
+
+{
+	const SAY_START = onChest(0.6, -1.2, 8);
+
+	const createSaySign = (...end) => Sign.staticHands(
+		HandPosition.FLAT,
+		Vector3.origin, 0,
+		[],
+		[
+			[0.5, SAY_START, new Vector3(-0.2, -1, 0.2), 2],
+			[0.5, ...end]
+		]
+	);
+
+	signs.Say = createSaySign(
+		onChest(1, 0, 30),
+		new Vector3(0.1, 0, 1),
+		Math.PI
+	);
+	signs.Tell = createSaySign(
+		SAY_START.plus(Vector3.z(ARM_LENGTH * 0.6)),
+		new Vector3(-0.2, -1, 0),
+		Math.PI / 2
+	);
+	signs.Ask = createSaySign(
+		onChest(1, -3, 15),
+		new Vector3(-0.1, -1, 0),
+		Math.PI / 2
+	);
+}
 
 // automatically added to requests by browsers
 // so if you went to example.com, it would redirect to

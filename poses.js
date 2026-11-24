@@ -39,9 +39,7 @@ const onChest = (x, y, z = 0) => {
 	);
 };
 
-const onHead = v => {
-	new Sphere()
-};
+const onHead = v => HEAD.position.plus(v.times(HEAD.radius));
 
 class Body {
 	constructor(position) {
@@ -59,7 +57,7 @@ class Body {
 	draw(leftArm, rightArm) {
 		renderer.save();
 		renderer.translate(this.position);
-		
+
 		const torso = Prism.fromDimensions(
 			SHOULDER_WIDTH, TORSO_HEIGHT, TORSO_THICKNESS
 		).move(Vector3.y(TORSO_HEIGHT / 2));
