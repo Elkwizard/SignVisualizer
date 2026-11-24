@@ -5,6 +5,9 @@ class Sign {
 		alignSequences(this.left, this.right);
 		this.duration = durationOf(this.left);
 	}
+	get both() {
+		return new Sign(this.right);
+	}
 	get backward() {
 		return new Sign(
 			reverseSequence(this.left),
@@ -24,11 +27,11 @@ class Sign {
 		return new Sign(
 			this.left.map(fnLeft),
 			this.right.map(fnRight)
-		)
+		);
 	}
 	withHandShape(left, right = left) {
 		const makeMapper = hand => pose => ArmPose.create(
-			hand, pose.wrist
+			pose.wrist, hand
 		);
 		return this.mapPoses(
 			makeMapper(left), makeMapper(right)
@@ -76,17 +79,23 @@ class Sign {
 			framesOf(right)
 		);
 	}
-	static staticHands(hand, pointing, roll, left, right = left, rollOver = false) {
-		const framesOf = (poses, left) => poses.map(
+	static staticHands(hand, pointer, roll, left, right = left) {
+		const framesOf = poses => poses.map(
 			([duration, position]) => [
 				duration, ArmPose.create(
-					hand, simpleWrist(
-						position, pointing, rollOver * left * Math.PI + roll
-					)
+					position, pointer, roll, hand
 				)
 			]
 		);
-		return Sign.smooth(framesOf(left, true), framesOf(right, false));
+		return Sign.smooth(framesOf(left), framesOf(right));
+	}
+	static heldUp(hand, roll = 0) {
+		return Sign.staticHands(
+			hand,
+			new Vector3(0, -1, 0.1), roll,
+			[],
+			[[1, onChest(1.3, -1.5, 20)]]
+		);
 	}
 }
 
@@ -105,7 +114,7 @@ signs.Small = signs.Big.backward;
 
 signs.More = Sign.staticHands(
 	HandPosition.FLAT,
-	new Vector3(-1, 0.2, 0.5), -Math.PI,
+	new Vector3(-1, 0.2, 0.5), Math.PI,
 	[
 		[0.2, atDistance("y", -1.2)],
 		[0.8, atDistance("y", -4)],
@@ -113,8 +122,7 @@ signs.More = Sign.staticHands(
 	[
 		[0.2, atDistance("y", 0.1)],
 		[0.8, atDistance("y", 2)],
-	],
-	true
+	]
 );
 
 signs.Less = signs.More.backward;
@@ -124,9 +132,12 @@ signs.Love = Sign.staticHands(
 	new Vector3(-0.5, -0.5, -0.1), Math.PI / 2,
 	[],
 	[
-		[1, onChest(-0.3, -0.4, 0.4)]
+		[0.3, onChest(-0.3, -0.4, 5)],
+		[0.7, onChest(-0.3, -0.4, 0.4)]
 	]
 );
+
+signs.Have = signs.Love.both;
 
 signs.Feel = signs.Love.for(0.4).then(Sign.staticHands(
 	HandPosition.FLAT,
@@ -134,7 +145,57 @@ signs.Feel = signs.Love.for(0.4).then(Sign.staticHands(
 	[],
 	[
 		[0.6, onChest(0.7, 0.4, 0.4)]
-	],
+	]
 ));
 
 signs.Sense = signs.Feel.withHandShape(HandPosition.CLAW);
+
+signs.Do = Sign.smooth(
+	[
+		[0.3, ArmPose.create(
+			atDistance("x", 1),
+			new Vector3(-0.2, -0.2, 1), Math.PI,
+			HandPosition.CUP
+		)],
+		[0.3, ArmPose.create(
+			onChest(0.8, -1.2, 4),
+			new Vector3(0.4, -1, -0.5), Math.PI,
+			HandPosition.CUP
+		)],
+		[0.4, ArmPose.create(
+			atDistance("x", 2),
+			new Vector3(-0.2, -1, 1), Math.PI,
+			HandPosition.FLAT
+		)]
+	]
+);
+
+signs.Not = Sign.staticHands(
+	HandPosition.FLAT,
+	new Vector3(-1, -1, 0), 0,
+	[[1, onChest(-0.5, -0.5, 5)]]
+);
+
+signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
+signs.To = Sign.heldUp(HandPosition.TWO);
+signs.For = Sign.heldUp(HandPosition.FOUR);
+signs.Even = Sign.sequence([
+	Sign.heldUp(HandPosition.FIST, Math.PI),
+	Sign.heldUp(HandPosition.TWO, Math.PI),
+	Sign.heldUp(HandPosition.FOUR, Math.PI)
+]).for(1).both;
+signs.Odd = Sign.sequence([
+	Sign.heldUp(HandPosition.FIST, Math.PI),
+	Sign.heldUp(HandPosition.ONE, Math.PI),
+	Sign.heldUp(HandPosition.THREE, Math.PI),
+	Sign.heldUp(HandPosition.FIVE, Math.PI)
+]).for(1).both;
+
+signs.It = Sign.heldUp(HandPosition.CROSSED);
+signs.Be = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
+
+// automatically added to requests by browsers
+// so if you went to example.com, it would redirect to
+// example.com/index.html, so you could find your way around
+// so now everyone wants to put their home page in index.html
+// cause then the bare domain redirects there

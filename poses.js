@@ -66,47 +66,86 @@ class Body {
 	}
 }
 
-const simpleWrist = (position, pointer, roll = 0) => {
-	pointer = pointer.normalized;
-	const up = Vector3.up;
-	const thumb = up.cross(pointer).normalized.rotate(
-		pointer.normalized.times(roll)
-	);
-	return makeWristShape(
-		position, pointer, thumb, Vector3.left
-	);
-};
+class SimpleWrist {
+	constructor(position, pointer, roll = 0) {
+		this.position = position;
+		this.pointer = pointer;
+		this.roll = roll;
+	}
+	toWrist(left) {
+		let { pointer, position, roll } = this;
+
+		if (left) roll = Math.PI - roll;
+		
+		pointer = pointer.normalized;
+		const thumb = Vector3.up.cross(pointer).normalized.rotate(
+			pointer.normalized.times(roll)
+		);
+		return makeWristShape(
+			position, pointer, thumb, Vector3.left
+		);
+	}
+	getInfo(left) {
+		const wrist = this.toWrist(left);
+		return getWristInfo(wrist, left);
+	}
+	transformed(matrix) {
+		// const { position, pointer, thumb } = this.toWrist();
+		const normalMatrix = Matrix3.normal(matrix);
+
+		return new SimpleWrist(
+			matrix.times(this.position),
+			normalMatrix.times(this.pointer),
+			this.roll
+		);
+		// return SimpleWrist.fromWrist(
+		// 	makeWristShape(
+		// 		matrix.times(position),
+		// 		normalMatrix.times(pointer),
+		// 		normalMatrix.times(thumb)
+		// 	)
+		// );
+	}
+	// static fromWrist(wrist) {
+	// 	const { position, pointer, thumb } = wrist;
+
+	// 	const { thumb: unrolled } = new SimpleWrist(
+	// 		position, pointer, 0
+	// 	).toWrist();
+
+	// 	const roll = unrolled.angleTo(thumb).dot(pointer.normalized);
+	// 	return new SimpleWrist(position, pointer, roll);
+	// }
+}
 
 class ArmPose {
 	static DEFAULT = ArmPose.create(
-		HandPosition.FLAT,
-		simpleWrist(
-			new Vector3(
-				SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 2,
-				ARM_LENGTH * 0.96,
-				0
-			),
-			new Vector3(-0.1, 1, 0).normalized,
-			Math.PI / 2
-		)
+		new Vector3(
+			SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 2,
+			ARM_LENGTH * 0.96,
+			HAND_LENGTH / 2
+		),
+		new Vector3(-0.1, 1, 0).normalized,
+		Math.PI / 2
 	);
-	constructor(hand, wrist) {
-		this.hand = hand;
+	constructor(wrist, hand = HandPosition.FLAT) {
 		this.wrist = wrist;
+		this.hand = hand;
+	}
+	withHandShape(hand) {
+		return new ArmPose(this.wrist, hand);
 	}
 	transformed(matrix) {
-		const normalMatrix = Matrix3.normal(matrix);
-		return new ArmPose(this.hand, {
-			position: matrix.times(this.wrist.position),
-			pointer: normalMatrix.times(this.wrist.pointer),
-			thumb: normalMatrix.times(this.wrist.thumb),
-			toElbow: this.wrist.toElbow
-		});
+		return new ArmPose(
+			this.wrist.transformed(matrix),
+			this.hand
+		);
 	}
 	draw(body, left) {
 		const localize = body.getTransform(left);
 		const local = this.transformed(localize);
-		const wrist = getWristInfo(local.wrist, left);
+
+		const wrist = local.wrist.getInfo(left);
 		renderer.save();
 		arm(localize.times(SHOULDER), wrist);
 		renderer.drawThrough(wrist.transform, () => {
@@ -114,10 +153,16 @@ class ArmPose {
 		});
 		renderer.restore();
 	}
-	static create(handPosition, wrist) {
+	static create(position, pointer, roll, handPosition) {
+		let wrist;
+		if (position instanceof SimpleWrist) {
+			wrist = position;
+			handPosition = pointer;
+		} else {
+			wrist = new SimpleWrist(position, pointer, roll);
+		}
 		return new ArmPose(
-			completeHandShape(HAND_POSITION_SHAPES.get(handPosition)),
-			wrist
+			wrist, completeHandShape(HAND_POSITION_SHAPES.get(handPosition))
 		);
 	}
 }
@@ -190,7 +235,10 @@ const durationOf = keyframes => Number.sum(
 
 const extend = (keyframes, duration) => {
 	if (duration <= 0) return;
-	keyframes.push(Keyframe.smooth(duration, ArmPose.DEFAULT));
+	let pose = ArmPose.DEFAULT;
+	if (duration < 0.1 && keyframes.length)
+		pose = keyframes.at(-1).pose;
+	keyframes.push(Keyframe.smooth(duration, pose));
 };
 
 const alignSequences = (left, right) => {

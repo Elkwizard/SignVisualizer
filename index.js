@@ -11,13 +11,27 @@ scene.camera.direction = Vector3.backward;
 const body = new Body(Vector3.zero);
 const pose = ArmPose.DEFAULT;
 
-// const sign = signs.More;
-const sign = Sign.sequence(Object.values(signs));
+// const sign = Object.values(signs).at(-1);
+// const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
+const sign = Sign.sequence(Object.values(signs).reverse());
 // const sign = Sign.sequence([
-// 	signs.Small,
-// 	signs.Sense,
-// 	signs.Big
+	// signs.More,
+	// signs.Even,
+	// signs.Less,
+	// signs.Have,
+	// signs.Even,
+	// signs.Odd,
+	// // signs.Sense,
+	// // signs.Big
 // ]);
+
+const renderedSign = Sign.sequence(
+	[
+		new Sign([Keyframe.linear(1, ArmPose.DEFAULT)]),
+		sign,
+		new Sign([Keyframe.linear(1, ArmPose.DEFAULT)]),
+	]
+);
 
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
@@ -25,11 +39,11 @@ intervals.continuous(time => {
 		renderer.light(Color.GRAY).ambient();
 		renderer.light(Color.GRAY).directional(new Vector3(-0.3, 1, -0.5).normalized);
 
-		sign.draw(body, (0.01 * time) % sign.duration);
+		renderedSign.draw(body, (0.01 * time) % renderedSign.duration);
 
 		if (keyboard.pressed("r")) {
 			const distance = body.position.minus(scene.camera.position).mag;
-			scene.camera.direction.rotateXZ(0.1);
+			scene.camera.direction.rotateXZ(0.03);
 			scene.camera.position = body.position.minus(scene.camera.direction.times(distance));
 		}
 

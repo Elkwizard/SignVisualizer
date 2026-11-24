@@ -3,6 +3,10 @@ const makeWristShape = (position, pointer, thumb, toElbow = Vector3.left) => ({
 });
 
 const getWristInfo = ({ position, pointer, thumb, toElbow }, left) => {
+	pointer = pointer.normalized;
+	thumb = thumb.normalized;
+	toElbow = toElbow.normalized;
+
 	const middle = pointer.cross(thumb);
 	const rotate = new Matrix4(new Matrix3(
 		pointer, thumb, middle
