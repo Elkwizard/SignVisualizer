@@ -81,7 +81,7 @@ signs.Big = Sign.staticHands(
 	HandPosition.MITTEN,
 	new Vector3(-0.2, 0, 1),
 	[
-		[0.2, atDistance("x", 1.5)],
+		[0.2, atDistance("x", 1.2)],
 		[0.8, atDistance("x", 4)],
 	]
 );

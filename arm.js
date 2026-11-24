@@ -26,5 +26,6 @@ const arm = (shoulderPos, wrist) => {
 	// wrist.toElbow.cross()
 
 	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(wrist.position, elbow);
+	renderer.draw(JOINT_COLOR).sphere(elbow, UPPER_ARM_WIDTH / 2);
 	renderer.stroke(UPPER_ARM_COLOR, UPPER_ARM_WIDTH).line(shoulderPos, elbow);
 };

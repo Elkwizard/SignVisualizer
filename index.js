@@ -11,7 +11,11 @@ scene.camera.direction = Vector3.backward;
 const body = new Body(Vector3.zero);
 const pose = ArmPose.DEFAULT;
 
-const sign = signs.Sense;
+const sign = Sign.sequence([
+	signs.Small,
+	signs.Sense,
+	signs.Big
+]);
 
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
