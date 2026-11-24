@@ -11,8 +11,33 @@ class Sign {
 			reverseSequence(this.right)
 		);
 	}
+	mapPoses(fn) {
+		return this.mapFrames(
+			frame => frame.withPose(fn(frame.pose))
+		);
+	}
+	mapFrames(fn) {
+		const map = hand => hand.map(
+			frame => fn(frame)
+		);
+		return new Sign(
+			map(this.left),
+			map(this.right)
+		)
+	}
+	withHandPosition(hand) {
+		return this.mapPoses(pose => ArmPose.create(
+			hand, pose.wrist
+		));
+	}
 	then(sign) {
 		return Sign.sequence([this, sign]);
+	}
+	for(duration) {
+		const factor = duration / this.duration;
+		return this.mapFrames(frame => frame.for(
+			frame.duration * factor
+		));
 	}
 	draw(body, time) {
 		const left = samplePose(this.left, time);
@@ -62,3 +87,23 @@ signs.Big = Sign.staticHands(
 );
 
 signs.Small = signs.Big.backward;
+
+signs.Love = Sign.staticHands(
+	HandPosition.FLAT,
+	new Vector3(-0.5, -0.5, -0.1),
+	[
+		[1, onChest(-0.3, -0.4, 0.4)]
+	],
+	[]
+);
+
+signs.Feel = signs.Love.then(Sign.staticHands(
+	HandPosition.FLAT,
+	new Vector3(-1, -0.3, 0),
+	[
+		[1, onChest(0.7, 0.4, 0.4)]
+	],
+	[]
+)).for(1);
+
+signs.Sense = signs.Feel.withHandPosition(HandPosition.CLAW);

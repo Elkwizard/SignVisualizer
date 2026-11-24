@@ -27,6 +27,14 @@ const atDistance = (coord, disp) => {
 	return result;
 };
 
+const onChest = (x, y, z = 0) => {
+	return new Vector3(
+		Number.remap(x, -1, 1, -SHOULDER_WIDTH / 2, SHOULDER_WIDTH / 2),
+		Number.remap(y, -1, 1, 0, TORSO_HEIGHT),
+		Number.remap(z, -1, 1, 0, KNUCKLE_WIDTH * 2) + TORSO_THICKNESS / 2
+	);
+};
+
 class Body {
 	constructor(position) {
 		this.position = position;
@@ -114,6 +122,9 @@ class Keyframe {
 	}
 	get uneased() {
 		return new Keyframe(this.duration, t => 1 - this.ease(1 - t), this.pose);
+	}
+	withPose(pose) {
+		return new Keyframe(this.duration, this.ease, pose);
 	}
 	for(duration) {
 		return new Keyframe(duration, this.ease, this.pose);

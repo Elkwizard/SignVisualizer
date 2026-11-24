@@ -3,7 +3,7 @@ title = `Sign Pictures`;
 const positions = Object.values(HandPosition);
 const TIME = 100;
 
-scene.camera.position = new Vector3(0, -3, 30);
+scene.camera.position = new Vector3(0, -3, 50);
 scene.camera.direction = Vector3.backward;
 
 // let wristRoll = new Animatable(0, 50);
@@ -11,12 +11,13 @@ scene.camera.direction = Vector3.backward;
 const body = new Body(Vector3.zero);
 const pose = ArmPose.DEFAULT;
 
-const sign = signs.Small;
+const sign = signs.Sense;
 
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
 		scene.camera.position.z += Math.sign(mouse.wheelDelta) * 5;
-		renderer.light(Color.WHITE).default();
+		renderer.light(Color.GRAY).ambient();
+		renderer.light(Color.GRAY).directional(new Vector3(-0.3, 1, -0.5).normalized);
 
 		sign.draw(body, (0.01 * time) % sign.duration);
 
