@@ -1,0 +1,249 @@
+const FINGER_WIDTH = 0.8;
+const KNUCKLE_WIDTH = 1;
+const KNUCKLE_SHRINK = 0.9;
+const FINGER_SHRINK = 0.8;
+const FINGER_LENGTHS = [
+	[2.5, 1.8, 1.3],
+	[2.6, 2, 1.3],
+	[2.2, 2, 1.3],
+	[1.3, 1.3, 1.3]
+];
+const MAX_FINGER_BEND = 1.8;
+const MAX_BASE_FINGER_BEND = 1.8;
+const THUMB_LENGTH = [2.5, 1.5];
+const PALM_HEIGHT = Math.max(...FINGER_LENGTHS.map(Number.sum));
+const PALM_THICKNESS = 0.8;
+const THUMB_OFFSET = PALM_HEIGHT - (Number.sum(THUMB_LENGTH) - 1);
+
+const MIN_THUMB_EXTENSION = -0.3;
+const MAX_THUMB_EXTENSION = -2.3;
+const MAX_THUMB_BEND = 1.5;
+const MAX_BASE_THUMB_BEND = 0.8;
+const MAX_SPLAY = 1;
+
+const JOINT_COLOR = Color.WHITE;//RED;
+const PALM_COLOR = Color.WHITE;//LIME;
+const FINGER_COLOR = Color.WHITE;//BLUE;
+
+const HandPosition = Enum.define(
+	"CURVE", "FLAT", "CONE", "CROSSED",
+	"PINCH", "UNPINCH", "MITTEN",
+	"DOUBLE_POINT", "FIST", "CUP", "CLAW",
+	"ONE", "TWO", "THREE", "FOUR", "FIVE"
+);
+"curve, flat, cone, crossed, double_point, fist, cup, claw, one, two, three, four, five"
+
+const completeHandShape = ({
+	thumbAngle = -0.8,//Math.sin(intervals.frameCount * 0.01) * (Math.PI / 2),
+	fingerBends = [0, 0, 0, 0],
+	baseFingerBends = fingerBends.map(x => x * 0.5),
+	thumbBend = 1,
+	baseThumbBend = thumbBend * 0.5,
+	thumbExtension = 0.3,//Math.sin(intervals.frameCount * 0.001),
+	splay = 0
+} = {}) => ({
+	thumbAngle,
+	fingerBends, baseFingerBends,
+	thumbBend, baseThumbBend,
+	thumbExtension,
+	splay 
+});
+
+const HAND_POSITION_SHAPES = new Map([
+	[HandPosition.FLAT, {
+		thumbBend: 0,
+		thumbExtension: 0
+	}],
+	[HandPosition.CURVE, {
+		splay: -0.3,
+		fingerBends: [0.6, 0.6, 0.6, 0.6],
+		baseFingerBends: [0.1, 0.1, 0.1, 0.1],
+		thumbBend: 0.8,
+		thumbExtension: 0.8,
+		thumbAngle: -0.5
+	}],
+	[HandPosition.CONE, {
+		splay: -0.5,
+		fingerBends: [0.4, 0.4, 0.4, 0.4],
+		thumbAngle: -1,
+		thumbBend: 0.5,
+		thumbExtension: 0.1
+	}],
+	[HandPosition.CLAW, {
+		splay: 1,
+		fingerBends: [0.6, 0.6, 0.6, 0.6],
+		baseFingerBends: [-0.2, -0.2, -0.2, -0.2],
+		thumbExtension: 0.5,
+		baseThumbBend: -0.2
+	}],
+	[HandPosition.DOUBLE_POINT, {
+		splay: -0.2,
+		fingerBends: [0, 0, 1, 1],
+	}],
+	[HandPosition.FIST, {
+		fingerBends: [0.9, 0.85, 0.8, 0.7],
+		baseFingerBends: [1, 1, 1, 1],
+		thumbBend: 1,
+	}],
+	[HandPosition.CROSSED, {
+		splay: -0.7,
+		fingerBends: [0, 0, 1, 1]
+	}],
+	[HandPosition.CUP, {
+		splay: -0.5,
+		fingerBends: [0.3, 0.3, 0.3, 0.3],
+		baseFingerBends: [0.3, 0.3, 0.3, 0.3],
+		thumbBend: 0.3,
+		thumbExtension: 0.1
+	}],
+	[HandPosition.PINCH, {
+		fingerBends: [0.5, 0.85, 0.8, 0.7],
+		baseFingerBends: [0.5, 1, 1, 1],
+		thumbBend: 1,
+		thumbExtension: 0.5,
+		thumbAngle: -0.5
+	}],
+	[HandPosition.UNPINCH, {
+		fingerBends: [0, 0.85, 0.8, 0.7],
+		baseFingerBends: [0, 1, 1, 1],
+		thumbBend: 0,
+		thumbExtension: 1,
+		thumbAngle: -0.5
+	}],
+	[HandPosition.MITTEN, {
+		splay: -0.2,
+		fingerBends: [0, 0, 0, 0],
+		baseFingerBends: [0, 0, 0, 0],
+		thumbBend: 0,
+		thumbExtension: 0.5,
+		thumbAngle: -0.5
+	}],
+	[HandPosition.ONE, {
+		splay: 1,
+		fingerBends: [0, 1, 1, 1]
+	}],
+	[HandPosition.TWO, {
+		splay: 1,
+		fingerBends: [0, 0, 1, 1]
+	}],
+	[HandPosition.THREE, {
+		splay: 1,
+		fingerBends: [0, 0, 0, 1]
+	}],
+	[HandPosition.FOUR, {
+		splay: 1,
+		fingerBends: [0, 0, 0, 0]
+	}],
+	[HandPosition.FIVE, {
+		splay: 1,
+		fingerBends: [0, 0, 0, 0],
+		thumbBend: 0,
+	}]
+]);
+
+const finger = (baseAngle, angle, ...lengths) => {
+	let point = Vector3.zero;
+	let totalAngle = baseAngle;
+
+	let fingerWidth = FINGER_WIDTH;
+	let knuckleWidth = KNUCKLE_WIDTH;
+
+	for (const length of lengths) {
+		const end = point.plus(Vector3.x(length).rotateXZ(totalAngle));
+
+		renderer.draw(JOINT_COLOR).sphere(point, knuckleWidth / 2);
+		renderer.stroke(FINGER_COLOR, fingerWidth).line(point, end);
+
+		point = end;
+		totalAngle += angle;
+		knuckleWidth *= KNUCKLE_SHRINK;
+		fingerWidth *= FINGER_SHRINK;
+	}
+};
+
+const generalHand = (shape = { }, left) => {
+	const {
+		thumbAngle,
+		fingerBends,
+		baseFingerBends,
+		thumbBend,
+		baseThumbBend,
+		thumbExtension,
+		splay
+	} = completeHandShape(shape);
+
+	const leftSign = left ? -1 : 1;
+
+	renderer.save();
+	
+	// palm
+	const centeredPalm = Prism.fromDimensions(
+		PALM_HEIGHT, FINGER_LENGTHS.length * KNUCKLE_WIDTH, PALM_THICKNESS
+	);
+	const palm = centeredPalm.move(new Vector3(
+		PALM_HEIGHT / 2, centeredPalm.height / 2, 0
+	));
+	renderer.translate(Vector3.y(-palm.height / 2));
+	renderer.draw(PALM_COLOR).shape(palm);
+
+	{ // thumb
+		renderer.save();
+		renderer.translate(Vector3.x(THUMB_OFFSET));
+		if (left) {
+			renderer.translate(Vector3.y(palm.height));
+			renderer.rotate(Vector3.x(Math.PI));
+		}
+		const extension = Vector3.z(
+			Number.remap(
+				thumbExtension,
+				0, 1,
+				MIN_THUMB_EXTENSION,
+				MAX_THUMB_EXTENSION
+			)
+		);
+		const angleAxis = Vector3.right.rotate(extension.times(0.5));
+		// renderer.stroke(Color.ORANGE, 0.1).arrow(Vector3.zero, angleAxis.times(5));
+		renderer.rotate(angleAxis.times(thumbAngle * leftSign));
+		renderer.rotate(extension);
+		const bend = leftSign * thumbBend * MAX_THUMB_BEND;
+		const baseBend = leftSign * baseThumbBend * MAX_BASE_THUMB_BEND;
+		finger(baseBend, bend, ...THUMB_LENGTH);
+		renderer.restore();
+	}
+
+	const splayBend = Math.min(...fingerBends);
+
+	const splayWeights = fingerBends
+		.map(bend => (1 - bend) / (1 - splayBend));
+
+	const totalSplayWeight = Number.sum(splayWeights);
+	const splayCenter = Number.sum(splayWeights.map((weight, i) => weight * i)) / totalSplayWeight;
+
+	{ // fingers
+		renderer.save();
+		renderer.translate(Vector3.x(PALM_HEIGHT));
+		renderer.translate(Vector3.y(KNUCKLE_WIDTH / 2));
+		for (let n = 0; n < FINGER_LENGTHS.length; n++) {
+			const i = left ? FINGER_LENGTHS.length - n - 1 : n;
+			const splayOffset = leftSign * (i - splayCenter) * splay / totalSplayWeight;
+			const lengths = FINGER_LENGTHS[i];
+			const bend = fingerBends[i];
+			const baseBend = baseFingerBends[i];
+			const splayWeight = splayWeights[i];
+			renderer.save();
+			renderer.rotate(Vector3.z(splayWeight * splayOffset * MAX_SPLAY));
+			finger(
+				baseBend * MAX_BASE_FINGER_BEND,
+				bend * MAX_FINGER_BEND,
+				...lengths
+			);
+			renderer.restore();
+			renderer.translate(Vector3.y(KNUCKLE_WIDTH));
+		}
+		renderer.restore();
+	}
+
+	renderer.restore();
+};
+
+const hand = position => generalHand(HAND_POSITION_SHAPES.get(position));

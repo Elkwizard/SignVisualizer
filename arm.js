@@ -1,0 +1,29 @@
+const FORE_ARM_LENGTH = 20;
+const UPPER_ARM_LENGTH = 30;
+
+const FORE_ARM_WIDTH = 3;
+const UPPER_ARM_WIDTH = 4;
+const FORE_ARM_COLOR = Color.WHITE; //PURPLE
+const UPPER_ARM_COLOR = Color.WHITE; //PURPLE
+
+// analytically solved the elbow constraint
+
+const arm = (shoulderPos, wrist) => {
+	renderer.stroke(Color.ORANGE, 0.2).arrow(wrist.position, wrist.position.plus(wrist.toElbow.times(5)));
+	const toWrist = wrist.position.minus(shoulderPos);
+	const A = UPPER_ARM_LENGTH;
+	const B = FORE_ARM_LENGTH;
+	const L = toWrist.mag;
+	const wristDir = toWrist.normalized;
+	const projElbow = (A ** 2 - B ** 2 + L ** 2) / (2 * L);
+	const altitude = Math.sqrt(A ** 2 - projElbow ** 2);
+	const elbowCenter = shoulderPos.plus(wristDir.normalized.times(projElbow));
+
+	const elbowDir = wristDir.cross(wristDir.cross(wrist.toElbow)).normalized;
+	
+	const elbow = elbowCenter.plus(elbowDir.times(-altitude));
+	// wrist.toElbow.cross()
+
+	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(wrist.position, elbow);
+	renderer.stroke(UPPER_ARM_COLOR, UPPER_ARM_WIDTH).line(shoulderPos, elbow);
+};
