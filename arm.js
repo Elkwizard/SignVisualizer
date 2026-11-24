@@ -18,7 +18,7 @@ const arm = (shoulder, wrist) => {
 	const L = toWrist.mag;
 	const wristDir = toWrist.normalized;
 	const projElbow = (A ** 2 - B ** 2 + L ** 2) / (2 * L);
-	const altitude = Math.sqrt(A ** 2 - projElbow ** 2);
+	const altitude = Math.sqrt(Math.max(0, A ** 2 - projElbow ** 2));
 	const elbowCenter = shoulder.plus(wristDir.normalized.times(projElbow));
 
 	const elbowDir = wristDir.cross(wristDir.cross(wrist.toElbow)).normalized;
