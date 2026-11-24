@@ -117,6 +117,8 @@ signs.More = Sign.staticHands(
 	true
 );
 
+signs.Less = signs.More.backward;
+
 signs.Love = Sign.staticHands(
 	HandPosition.FLAT,
 	new Vector3(-0.5, -0.5, -0.1), Math.PI / 2,
@@ -126,13 +128,13 @@ signs.Love = Sign.staticHands(
 	]
 );
 
-signs.Feel = signs.Love.then(Sign.staticHands(
+signs.Feel = signs.Love.for(0.4).then(Sign.staticHands(
 	HandPosition.FLAT,
 	new Vector3(-1, -0.3, 0), Math.PI / 2,
 	[],
 	[
-		[1, onChest(0.7, 0.4, 0.4)]
+		[0.6, onChest(0.7, 0.4, 0.4)]
 	],
-)).for(1);
+));
 
 signs.Sense = signs.Feel.withHandShape(HandPosition.CLAW);
