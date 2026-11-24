@@ -209,7 +209,7 @@ signs.Back = Sign.gesture(
 	onChest(-1, -1.4, 0)
 );
 
-{
+{ // [Say] signs
 	const SAY_START = onChest(0.6, -1.2, 8);
 
 	const createSaySign = (...end) => Sign.staticHands(
@@ -238,3 +238,45 @@ signs.Back = Sign.gesture(
 		Math.PI / 2
 	);
 }
+
+signs.I = Sign.gesture(
+	HandPosition.THUMBS_UP,
+	new Vector3(-1, -1, 0.5), 0,
+	onChest(0.3, -0.2, 5)
+);
+
+signs.You = Sign.gesture(
+	HandPosition.ONE,
+	new Vector3(-0.2, 0, 1), 0,
+	onChest(0.3, -0.4, 40)
+);
+
+signs.We = Sign.sequence([
+	signs.You,
+	signs.I,
+	signs.You
+]).for(1);
+
+{ // [Know] signs
+	const knowPointer = new Vector3(-0.9, -1, -0.2);
+	const knowDir = new Vector3(0.4, -0.4, 0.4);
+
+	signs.Think = Sign.gesture(
+		HandPosition.WEAK_POINT,
+		new Vector3(-1, -0.5, -0.3), 0,
+		onHead(new Vector3(0.4, -0.1, 0.2), 2)
+	);
+	
+	signs.Know = Sign.gesture(
+		HandPosition.CUP,
+		knowPointer, 0.5,
+		onHead(knowDir, 1.1)
+	);
+	
+	signs.Forget = signs.Know.then(Sign.gesture(
+		HandPosition.FLAT,
+		knowPointer, 0.5,
+		onHead(knowDir, 3)
+	).for(0.4)).for(1);
+}
+

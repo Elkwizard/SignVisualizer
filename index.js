@@ -13,17 +13,18 @@ const pose = ArmPose.DEFAULT;
 
 // const sign = Object.values(signs).at(-1);
 // const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
-const sign = Sign.sequence(Object.values(signs).reverse());
-// const sign = Sign.sequence(new Array(10).fill(Object.values(signs).at(-1)));
+// const sign = Sign.sequence(Object.values(signs).reverse());
+const sign = Sign.sequence(new Array(10).fill(Object.values(signs).at(-1)));
 // const sign = Sign.sequence([
-	// signs.More,
-	// signs.Even,
-	// signs.Less,
-	// signs.Have,
-	// signs.Even,
-	// signs.Odd,
-	// // signs.Sense,
-	// // signs.Big
+// 	signs.More,
+// 	signs.Even,
+// 	signs.Less,
+// 	signs.Have,
+// 	signs.Even,
+// 	signs.Odd,
+// 	// signs.Sense,
+// 	signs.Big,
+// 	signs.Small
 // ]);
 
 const renderedSign = Sign.sequence(

@@ -39,7 +39,7 @@ const onChest = (x, y, z = 0) => {
 	);
 };
 
-const onHead = v => HEAD.position.plus(v.times(HEAD.radius));
+const onHead = (v, r) => HEAD.position.plus(v.normalized.times(HEAD.radius * r));
 
 class Body {
 	constructor(position) {

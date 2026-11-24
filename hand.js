@@ -31,7 +31,8 @@ const HandPosition = Enum.define(
 	"CURVE", "FLAT", "CONE", "CROSSED",
 	"PINCH", "UNPINCH", "MITTEN", "THUMBS_UP",
 	"DOUBLE_POINT", "FIST", "CUP", "CLAW",
-	"ONE", "TWO", "THREE", "FOUR", "FIVE"
+	"ONE", "TWO", "THREE", "FOUR", "FIVE",
+	"WEAK_POINT"
 );
 "curve, flat, cone, crossed, double_point, fist, cup, claw, one, two, three, four, five"
 
@@ -126,6 +127,10 @@ const HAND_POSITION_SHAPES = new Map([
 		thumbBend: 0,
 		thumbExtension: 0.5,
 		thumbAngle: -0.5
+	}],
+	[HandPosition.WEAK_POINT, {
+		splay: 1,
+		fingerBends: [0.3, 1, 1, 1]
 	}],
 	[HandPosition.ONE, {
 		splay: 1,
