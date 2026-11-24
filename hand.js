@@ -11,9 +11,11 @@ const FINGER_LENGTHS = [
 const MAX_FINGER_BEND = 1.8;
 const MAX_BASE_FINGER_BEND = 1.8;
 const THUMB_LENGTH = [2.5, 1.5];
-const PALM_HEIGHT = Math.max(...FINGER_LENGTHS.map(Number.sum));
+const LONGEST_FINGER = Math.max(...FINGER_LENGTHS.map(Number.sum));;
+const PALM_HEIGHT = LONGEST_FINGER;
 const PALM_THICKNESS = 0.8;
 const THUMB_OFFSET = PALM_HEIGHT - (Number.sum(THUMB_LENGTH) - 1);
+const HAND_LENGTH = PALM_HEIGHT + LONGEST_FINGER;
 
 const MIN_THUMB_EXTENSION = -0.3;
 const MAX_THUMB_EXTENSION = -2.3;
