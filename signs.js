@@ -11,24 +11,28 @@ class Sign {
 			reverseSequence(this.right)
 		);
 	}
-	mapPoses(fn) {
+	mapPoses(fnLeft, fnRight = fnLeft) {
+		const makeMapper = fn => frame => frame.withPose(
+			fn(frame.pose)
+		);
 		return this.mapFrames(
-			frame => frame.withPose(fn(frame.pose))
+			makeMapper(fnLeft),
+			makeMapper(fnRight)
 		);
 	}
-	mapFrames(fn) {
-		const map = hand => hand.map(
-			frame => fn(frame)
-		);
+	mapFrames(fnLeft, fnRight = fnLeft) {
 		return new Sign(
-			map(this.left),
-			map(this.right)
+			this.left.map(fnLeft),
+			this.right.map(fnRight)
 		)
 	}
-	withHandPosition(hand) {
-		return this.mapPoses(pose => ArmPose.create(
+	withHandShape(left, right = left) {
+		const makeMapper = hand => pose => ArmPose.create(
 			hand, pose.wrist
-		));
+		);
+		return this.mapPoses(
+			makeMapper(left), makeMapper(right)
+		);
 	}
 	then(sign) {
 		return Sign.sequence([this, sign]);
@@ -38,6 +42,17 @@ class Sign {
 		return this.mapFrames(frame => frame.for(
 			frame.duration * factor
 		));
+	}
+	transformed(matrix) {
+		const flip = Matrix4.scale(new Vector3(-1, 1, 1));
+		return this.mapPoses(
+			pose => pose.transformed(Matrix4.mulMatrices([
+				flip,
+				matrix,
+				flip
+			])),
+			pose => pose.transformed(matrix)
+		);
 	}
 	draw(body, time) {
 		const left = samplePose(this.left, time);
@@ -61,25 +76,25 @@ class Sign {
 			framesOf(right)
 		);
 	}
-	static staticHands(hand, pointing, left, right = left) {
-		const framesOf = poses => poses.map(
+	static staticHands(hand, pointing, roll, left, right = left, rollOver = false) {
+		const framesOf = (poses, left) => poses.map(
 			([duration, position]) => [
 				duration, ArmPose.create(
 					hand, simpleWrist(
-						position, pointing
+						position, pointing, rollOver * left * Math.PI + roll
 					)
 				)
 			]
 		);
-		return Sign.smooth(framesOf(left), framesOf(right));
+		return Sign.smooth(framesOf(left, true), framesOf(right, false));
 	}
 }
 
 const signs = { __proto__: null }; 
 
 signs.Big = Sign.staticHands(
-	HandPosition.MITTEN,
-	new Vector3(-0.2, 0, 1),
+	HandPosition.FLAT,
+	new Vector3(-0.2, 0, 1), Math.PI / 2,
 	[
 		[0.2, atDistance("x", 1.2)],
 		[0.8, atDistance("x", 4)],
@@ -88,22 +103,36 @@ signs.Big = Sign.staticHands(
 
 signs.Small = signs.Big.backward;
 
+signs.More = Sign.staticHands(
+	HandPosition.FLAT,
+	new Vector3(-1, 0.2, 0.5), -Math.PI,
+	[
+		[0.2, atDistance("y", -1.2)],
+		[0.8, atDistance("y", -4)],
+	],
+	[
+		[0.2, atDistance("y", 0.1)],
+		[0.8, atDistance("y", 2)],
+	],
+	true
+);
+
 signs.Love = Sign.staticHands(
 	HandPosition.FLAT,
-	new Vector3(-0.5, -0.5, -0.1),
+	new Vector3(-0.5, -0.5, -0.1), Math.PI / 2,
+	[],
 	[
 		[1, onChest(-0.3, -0.4, 0.4)]
-	],
-	[]
+	]
 );
 
 signs.Feel = signs.Love.then(Sign.staticHands(
 	HandPosition.FLAT,
-	new Vector3(-1, -0.3, 0),
+	new Vector3(-1, -0.3, 0), Math.PI / 2,
+	[],
 	[
 		[1, onChest(0.7, 0.4, 0.4)]
 	],
-	[]
 )).for(1);
 
-signs.Sense = signs.Feel.withHandPosition(HandPosition.CLAW);
+signs.Sense = signs.Feel.withHandShape(HandPosition.CLAW);

@@ -66,9 +66,12 @@ class Body {
 	}
 }
 
-const simpleWrist = (position, pointer, roughPalm = Vector3.up) => {
+const simpleWrist = (position, pointer, roll = 0) => {
 	pointer = pointer.normalized;
-	const thumb = pointer.cross(roughPalm).cross(pointer).normalized;
+	const up = Vector3.up;
+	const thumb = up.cross(pointer).normalized.rotate(
+		pointer.normalized.times(roll)
+	);
 	return makeWristShape(
 		position, pointer, thumb, Vector3.left
 	);
@@ -83,26 +86,31 @@ class ArmPose {
 				ARM_LENGTH * 0.96,
 				0
 			),
-			new Vector3(-0.1, 1, 0).normalized
+			new Vector3(-0.1, 1, 0).normalized,
+			Math.PI / 2
 		)
 	);
 	constructor(hand, wrist) {
 		this.hand = hand;
 		this.wrist = wrist;
 	}
+	transformed(matrix) {
+		const normalMatrix = Matrix3.normal(matrix);
+		return new ArmPose(this.hand, {
+			position: matrix.times(this.wrist.position),
+			pointer: normalMatrix.times(this.wrist.pointer),
+			thumb: normalMatrix.times(this.wrist.thumb),
+			toElbow: this.wrist.toElbow
+		});
+	}
 	draw(body, left) {
 		const localize = body.getTransform(left);
-		const localizen = Matrix3.normal(localize);
-		const wrist = getWristInfo({
-			position: localize.times(this.wrist.position),
-			pointer: localizen.times(this.wrist.pointer),
-			thumb: localizen.times(this.wrist.thumb),
-			toElbow: this.wrist.toElbow
-		}, left);
+		const local = this.transformed(localize);
+		const wrist = getWristInfo(local.wrist, left);
 		renderer.save();
 		arm(localize.times(SHOULDER), wrist);
 		renderer.drawThrough(wrist.transform, () => {
-			generalHand(this.hand, left);
+			generalHand(local.hand, left);
 		});
 		renderer.restore();
 	}

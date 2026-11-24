@@ -185,7 +185,7 @@ const generalHand = (shape = { }, left) => {
 	const palm = centeredPalm.move(new Vector3(
 		PALM_HEIGHT / 2, centeredPalm.height / 2, 0
 	));
-	renderer.translate(Vector3.y(-palm.height / 2));
+	renderer.translate(new Vector3(-PALM_HEIGHT / 2, -palm.height / 2, 0));
 	renderer.draw(PALM_COLOR).shape(palm);
 
 	{ // thumb

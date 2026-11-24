@@ -11,11 +11,13 @@ scene.camera.direction = Vector3.backward;
 const body = new Body(Vector3.zero);
 const pose = ArmPose.DEFAULT;
 
-const sign = Sign.sequence([
-	signs.Small,
-	signs.Sense,
-	signs.Big
-]);
+// const sign = signs.More;
+const sign = Sign.sequence(Object.values(signs));
+// const sign = Sign.sequence([
+// 	signs.Small,
+// 	signs.Sense,
+// 	signs.Big
+// ]);
 
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
@@ -24,6 +26,12 @@ intervals.continuous(time => {
 		renderer.light(Color.GRAY).directional(new Vector3(-0.3, 1, -0.5).normalized);
 
 		sign.draw(body, (0.01 * time) % sign.duration);
+
+		if (keyboard.pressed("r")) {
+			const distance = body.position.minus(scene.camera.position).mag;
+			scene.camera.direction.rotateXZ(0.1);
+			scene.camera.position = body.position.minus(scene.camera.direction.times(distance));
+		}
 
 		// const index = ~~(time / TIME) % positions.length;
 		// const nextIndex = (index + 1) % positions.length;
