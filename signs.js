@@ -112,7 +112,7 @@ signs.Big = Sign.staticHands(
 	HandPosition.FLAT,
 	new Vector3(-0.2, 0, 1), Math.PI / 2,
 	[
-		[0.2, atDistance("x", 1.2)],
+		[0.2, atDistance("x", 1)],
 		[0.8, atDistance("x", 4)],
 	]
 );
@@ -238,9 +238,3 @@ signs.Back = Sign.gesture(
 		Math.PI / 2
 	);
 }
-
-// automatically added to requests by browsers
-// so if you went to example.com, it would redirect to
-// example.com/index.html, so you could find your way around
-// so now everyone wants to put their home page in index.html
-// cause then the bare domain redirects there
