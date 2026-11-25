@@ -90,3 +90,18 @@ const getSequenceTiming = keyframes => {
 	}
 	return durations;
 };
+
+const overshoot = t => {
+	const L = 1.1;
+	const T = 0.8;
+	if (t < T)
+		return Number.lerp(
+			0, L,
+			Interpolation.smooth(t / T)
+		);
+	
+	return Number.lerp(
+		L, 1,
+		Interpolation.smooth((t - T) / (1 - T))
+	);
+};

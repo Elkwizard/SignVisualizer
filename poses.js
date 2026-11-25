@@ -19,6 +19,13 @@ const BY_SIDE = new Vector3(
 	ARM_LENGTH * 0.96,
 	HAND_LENGTH / 2
 );
+const BESIDE_HEAD = HEAD.position.plus(
+	new Vector3(
+		Number.avg([HEAD.position.x + HEAD.radius, SHOULDER.x]),
+		HAND_LENGTH,
+		HAND_LENGTH
+	)
+);
 
 const HAND_DISTANCES = new Gradient([
 	KNUCKLE_WIDTH * 2,

@@ -8,6 +8,9 @@ class Sign {
 	get both() {
 		return new Sign(this.right);
 	}
+	get other() {
+		return new Sign(this.right, this.left);
+	}
 	get backward() {
 		const reverse = hand => this.getHandTiming(hand)(
 			...this[hand].toReversed()
@@ -390,3 +393,51 @@ signs.We = Sign.composite(
 	);
 }
 
+signs.Very = Sign.keyframed(
+	{
+		pointer: new Vector3(0.7, -1, 0.1),
+		toElbow: new Vector3(-1, 0, -1),
+		roll: -Math.PI
+	},
+	GESTURE_TIMING(
+		onChest(0.2, -0.8, 10)
+	)
+).both;
+
+const TOSS_TIMING = Sign.createTiming(0.2, 0.2, 0.4, 0.2);
+
+{ // [This] signs
+	const toss = ({ normalized: dir }, roll) => {
+		const rest = {
+			position: BESIDE_HEAD,
+			pointer: new Vector3(-0.1, -1, 0),
+			roll: -1
+		};
+		return Sign.keyframed(
+			{ hand: HandPosition.ONE },
+			TOSS_TIMING(
+				rest,
+				{
+					pointer: dir,
+					ease: overshoot,
+					position: BESIDE_HEAD
+						.plus(dir.times(FORE_ARM_LENGTH + PALM_HEIGHT))
+						.plus(Vector3.y(FORE_ARM_LENGTH - HAND_LENGTH * 0.75)),
+					roll
+				},
+				rest
+			)
+		);
+	};
+
+	signs.This = toss(new Vector3(0.2, -1, -0.7), -1.5);
+	signs.These = signs.This.withHandShape(HandPosition.TWO);
+
+	signs.That = toss(new Vector3(0.5, -1, 0.7), 0.5);
+	signs.Those = signs.That.withHandShape(HandPosition.TWO);
+
+	signs.There = toss(new Vector3(0.1, 1, 0.7), 0);
+	signs.PluralThere = signs.There.withHandShape(HandPosition.TWO);
+
+	signs.Here = toss(new Vector3(0.1, 1, 0.1), 0);
+}
