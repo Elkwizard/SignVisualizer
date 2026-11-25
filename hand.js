@@ -98,6 +98,13 @@ HandPosition.CUP = completeHandShape({
 	thumbBend: 0.3,
 	thumbExtension: 0.1
 });
+HandPosition.SMALL_CUP = completeHandShape({
+	splay: -0.5,
+	fingerBends: [0.45, 0.45, 0.45, 0.3],
+	baseFingerBends: [0.45, 0.45, 0.45, 0.45],
+	thumbBend: 0.3,
+	thumbExtension: 0.1
+});
 HandPosition.PINCH = completeHandShape({
 	fingerBends: [0.5, 0.85, 0.8, 0.7],
 	baseFingerBends: [0.5, 1, 1, 1],

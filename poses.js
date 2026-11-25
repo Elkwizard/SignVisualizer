@@ -13,7 +13,8 @@ const HEAD_COLOR = Color.WHITE;//GREEN
 
 // places
 const SHOULDER = Vector3.x(SHOULDER_WIDTH / 2);
-const FRONT = new Vector3(0, TORSO_HEIGHT / 2, HAND_LENGTH * 2);
+const CHEST_Z_UNIT = KNUCKLE_WIDTH / 4;
+const FRONT_Z = HAND_LENGTH / CHEST_Z_UNIT;
 const BY_SIDE = new Vector3(
 	SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 2,
 	ARM_LENGTH * 0.96,
@@ -26,6 +27,7 @@ const BESIDE_HEAD = HEAD.position.plus(
 		HAND_LENGTH
 	)
 );
+const FROM_FRONT = new Vector3(-1, -0.3, -0.3);
 
 const HAND_DISTANCES = new Gradient([
 	KNUCKLE_WIDTH * 2,
@@ -48,11 +50,13 @@ const onChest = (x, y, z = 0) => {
 	return new Vector3(
 		Number.remap(x, -1, 1, -SHOULDER_WIDTH / 2, SHOULDER_WIDTH / 2),
 		Number.remap(y, -1, 1, 0, TORSO_HEIGHT),
-		Number.remap(z, -1, 1, 0, KNUCKLE_WIDTH * 2) + TORSO_THICKNESS / 2
+		Number.remap(z, -1, 1, 0, CHEST_Z_UNIT * 2) + TORSO_THICKNESS / 2
 	);
 };
 
 const onHead = (v, r) => HEAD.position.plus(v.normalized.times(HEAD.radius * r));
+
+const FRONT = onChest(0, 0, FRONT_Z);
 
 class Body {
 	constructor(position) {
