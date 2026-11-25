@@ -3,7 +3,7 @@ title = `Sign Pictures`;
 const positions = Object.values(HandPosition);
 const TIME = 100;
 
-scene.camera.position = new Vector3(0, -3, 50);
+scene.camera.position = new Vector3(0, -3, 60);
 scene.camera.direction = Vector3.backward;
 
 // let wristRoll = new Animatable(0, 50);
@@ -14,7 +14,7 @@ const body = new Body(Vector3.zero);
 // const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
 // const sign = Sign.sequence(Random.shuffle(Object.values(signs)).reverse());
 const sign = Sign.sequence(Object.values(signs).reverse());
-// const sign = Sign.sequence(new Array(10).fill(Object.values(signs).at(-1)));
+// const sign = Object.values(signs).at(-1).times(10);
 // const sign = Sign.sequence([
 	// signs.Love.for(0.4)
 	// signs.More,

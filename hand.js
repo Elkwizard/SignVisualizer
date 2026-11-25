@@ -27,8 +27,6 @@ const JOINT_COLOR = Color.WHITE;//RED;
 const PALM_COLOR = Color.WHITE;//LIME;
 const FINGER_COLOR = Color.WHITE;//BLUE;
 
-"curve, flat, cone, crossed, double_point, fist, cup, claw, one, two, three, four, five"
-
 const completeHandShape = ({
 	thumbAngle = -0.8,//Math.sin(intervals.frameCount * 0.01) * (Math.PI / 2),
 	fingerBends = [0, 0, 0, 0],
@@ -53,7 +51,7 @@ HandPosition.FLAT = completeHandShape({
 });
 HandPosition.CURVE = completeHandShape({
 	splay: -0.3,
-	fingerBends: [0.6, 0.6, 0.6, 0.6],
+	fingerBends: [0.6, 0.6, 0.6, 0.3],
 	baseFingerBends: [0.1, 0.1, 0.1, 0.1],
 	thumbBend: 0.8,
 	thumbExtension: 0.8,
