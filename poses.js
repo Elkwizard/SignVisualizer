@@ -11,7 +11,6 @@ const HEAD = new Sphere(
 const TORSO_COLOR = Color.WHITE;//ORANGE
 const HEAD_COLOR = Color.WHITE;//GREEN
 
-
 // places
 const SHOULDER = Vector3.x(SHOULDER_WIDTH / 2);
 const FRONT = new Vector3(0, TORSO_HEIGHT / 2, HAND_LENGTH * 2);
@@ -83,7 +82,7 @@ class Body {
 				generalHand(local.hand, left);
 			});
 			renderer.restore();
-		}
+		};
 		renderArm(leftArm, true);
 		renderArm(rightArm, false);
 
@@ -91,7 +90,7 @@ class Body {
 	}
 }
 
-const getSimpleWristInfo = ({ pointer, position, roll }, left) => {
+const getSimpleWristInfo = ({ pointer, position, roll, toElbow }, left) => {
 	if (left) roll = Math.PI - roll;
 	
 	pointer = pointer.normalized;
@@ -101,7 +100,7 @@ const getSimpleWristInfo = ({ pointer, position, roll }, left) => {
 
 	return getWristInfo(
 		position, pointer, thumb,
-		Vector3.left, left
+		toElbow, left
 	);
 };
 
@@ -119,6 +118,7 @@ const transformWrist = (wrist, matrix) => {
 const DEFAULT_POSE = {
 	position: BY_SIDE,
 	pointer: new Vector3(-0.1, 1, 0),
-	roll: 0,
+	roll: Math.PI / 2,
+	toElbow: Vector3.left,
 	hand: HandPosition.FLAT
 };

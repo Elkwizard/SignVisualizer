@@ -118,6 +118,7 @@ class Sign {
 					position: frame.position ?? global.position,
 					pointer: frame.pointer ?? global.pointer,
 					roll: (frame.roll ?? global.roll ?? 0) + rollOffset,
+					toElbow: frame.toElbow ?? global.toElbow ?? Vector3.left,
 					hand: frame.hand ?? global.hand ?? HandPosition.FLAT
 				};
 			}
@@ -240,19 +241,16 @@ signs.Do = Sign.keyframed(
 		hand: HandPosition.CUP,
 		roll: Math.PI
 	},
-	Sign.createTiming(0.1, 0.3, 0.4, 0.2)(
+	Sign.createTiming(0.1, 0.3, 0.6)(
 		{	
 			position: atDistance("x", 1),
-			pointer: new Vector3(-0.2, -0.2, 1),
-		},
-		{		
-			position: onChest(0.8, -1.2, 4),
-			pointer: new Vector3(0.4, -1, -0.5),
+			pointer: new Vector3(-0.2, -0.2, 1)
 		},
 		{
-			position: atDistance("x", 2),
-			pointer: new Vector3(-0.2, -1, 1),
-			hand: HandPosition.FLAT
+			position: onChest(0.8, -1.2, 4),
+			pointer: new Vector3(1, -1, -0.2),
+			toElbow: new Vector3(-1, 0, -1),
+			roll: 3
 		}
 	)
 ).both;
