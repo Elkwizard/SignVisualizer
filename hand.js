@@ -27,13 +27,6 @@ const JOINT_COLOR = Color.WHITE;//RED;
 const PALM_COLOR = Color.WHITE;//LIME;
 const FINGER_COLOR = Color.WHITE;//BLUE;
 
-const HandPosition = Enum.define(
-	"CURVE", "FLAT", "CONE", "CROSSED",
-	"PINCH", "UNPINCH", "MITTEN", "THUMBS_UP",
-	"DOUBLE_POINT", "FIST", "CUP", "CLAW",
-	"ONE", "TWO", "THREE", "FOUR", "FIVE",
-	"WEAK_POINT"
-);
 "curve, flat, cone, crossed, double_point, fist, cup, claw, one, two, three, four, five"
 
 const completeHandShape = ({
@@ -49,111 +42,111 @@ const completeHandShape = ({
 	fingerBends, baseFingerBends,
 	thumbBend, baseThumbBend,
 	thumbExtension,
-	splay 
+	splay
 });
 
-const HAND_POSITION_SHAPES = new Map([
-	[HandPosition.FLAT, {
-		thumbBend: 0,
-		thumbExtension: 0
-	}],
-	[HandPosition.CURVE, {
-		splay: -0.3,
-		fingerBends: [0.6, 0.6, 0.6, 0.6],
-		baseFingerBends: [0.1, 0.1, 0.1, 0.1],
-		thumbBend: 0.8,
-		thumbExtension: 0.8,
-		thumbAngle: -0.5
-	}],
-	[HandPosition.CONE, {
-		splay: -0.5,
-		fingerBends: [0.4, 0.4, 0.4, 0.4],
-		thumbAngle: -1,
-		thumbBend: 0.5,
-		thumbExtension: 0.1
-	}],
-	[HandPosition.CLAW, {
-		splay: 1,
-		fingerBends: [0.6, 0.6, 0.6, 0.6],
-		baseFingerBends: [-0.2, -0.2, -0.2, -0.2],
-		thumbExtension: 0.5,
-		baseThumbBend: -0.2
-	}],
-	[HandPosition.DOUBLE_POINT, {
-		splay: -0.2,
-		fingerBends: [0, 0, 1, 1]
-	}],
-	[HandPosition.FIST, {
-		fingerBends: [0.9, 0.85, 0.8, 0.7],
-		baseFingerBends: [1, 1, 1, 1],
-		thumbBend: 1
-	}],
-	[HandPosition.THUMBS_UP, {
-		fingerBends: [0.9, 0.85, 0.8, 0.7],
-		baseFingerBends: [1, 1, 1, 1],
-		thumbBend: 0,
-		thumbExtension: 0.5,
-		thumbAngle: -0.5
-	}],
-	[HandPosition.CROSSED, {
-		splay: -0.7,
-		fingerBends: [0, 0, 1, 1]
-	}],
-	[HandPosition.CUP, {
-		splay: -0.5,
-		fingerBends: [0.3, 0.3, 0.3, 0.3],
-		baseFingerBends: [0.3, 0.3, 0.3, 0.3],
-		thumbBend: 0.3,
-		thumbExtension: 0.1
-	}],
-	[HandPosition.PINCH, {
-		fingerBends: [0.5, 0.85, 0.8, 0.7],
-		baseFingerBends: [0.5, 1, 1, 1],
-		thumbBend: 1,
-		thumbExtension: 0.5,
-		thumbAngle: -0.5
-	}],
-	[HandPosition.UNPINCH, {
-		fingerBends: [0, 0.85, 0.8, 0.7],
-		baseFingerBends: [0, 1, 1, 1],
-		thumbBend: 0,
-		thumbExtension: 1,
-		thumbAngle: -0.5
-	}],
-	[HandPosition.MITTEN, {
-		splay: -0.2,
-		fingerBends: [0, 0, 0, 0],
-		baseFingerBends: [0, 0, 0, 0],
-		thumbBend: 0,
-		thumbExtension: 0.5,
-		thumbAngle: -0.5
-	}],
-	[HandPosition.WEAK_POINT, {
-		splay: 1,
-		fingerBends: [0.3, 1, 1, 1]
-	}],
-	[HandPosition.ONE, {
-		splay: 1,
-		fingerBends: [0, 1, 1, 1]
-	}],
-	[HandPosition.TWO, {
-		splay: 1,
-		fingerBends: [0, 0, 1, 1]
-	}],
-	[HandPosition.THREE, {
-		splay: 1,
-		fingerBends: [0, 0, 0, 1]
-	}],
-	[HandPosition.FOUR, {
-		splay: 1,
-		fingerBends: [0, 0, 0, 0]
-	}],
-	[HandPosition.FIVE, {
-		splay: 1,
-		fingerBends: [0, 0, 0, 0],
-		thumbBend: 0,
-	}]
-]);
+const HandPosition = { };
+
+HandPosition.FLAT = completeHandShape({
+	thumbBend: 0,
+	thumbExtension: 0
+});
+HandPosition.CURVE = completeHandShape({
+	splay: -0.3,
+	fingerBends: [0.6, 0.6, 0.6, 0.6],
+	baseFingerBends: [0.1, 0.1, 0.1, 0.1],
+	thumbBend: 0.8,
+	thumbExtension: 0.8,
+	thumbAngle: -0.5
+});
+HandPosition.CONE = completeHandShape({
+	splay: -0.5,
+	fingerBends: [0.4, 0.4, 0.4, 0.4],
+	thumbAngle: -1,
+	thumbBend: 0.5,
+	thumbExtension: 0.1
+});
+HandPosition.CLAW = completeHandShape({
+	splay: 1,
+	fingerBends: [0.6, 0.6, 0.6, 0.6],
+	baseFingerBends: [-0.2, -0.2, -0.2, -0.2],
+	thumbExtension: 0.5,
+	baseThumbBend: -0.2
+});
+HandPosition.DOUBLE_POINT = completeHandShape({
+	splay: -0.2,
+	fingerBends: [0, 0, 1, 1]
+});
+HandPosition.FIST = completeHandShape({
+	fingerBends: [0.9, 0.85, 0.8, 0.7],
+	baseFingerBends: [1, 1, 1, 1],
+	thumbBend: 1
+});
+HandPosition.THUMBS_UP = completeHandShape({
+	fingerBends: [0.9, 0.85, 0.8, 0.7],
+	baseFingerBends: [1, 1, 1, 1],
+	thumbBend: 0,
+	thumbExtension: 0.5,
+	thumbAngle: -0.5
+});
+HandPosition.CROSSED = completeHandShape({
+	splay: -0.7,
+	fingerBends: [0, 0, 1, 1]
+});
+HandPosition.CUP = completeHandShape({
+	splay: -0.5,
+	fingerBends: [0.3, 0.3, 0.3, 0.3],
+	baseFingerBends: [0.3, 0.3, 0.3, 0.3],
+	thumbBend: 0.3,
+	thumbExtension: 0.1
+});
+HandPosition.PINCH = completeHandShape({
+	fingerBends: [0.5, 0.85, 0.8, 0.7],
+	baseFingerBends: [0.5, 1, 1, 1],
+	thumbBend: 1,
+	thumbExtension: 0.5,
+	thumbAngle: -0.5
+});
+HandPosition.UNPINCH = completeHandShape({
+	fingerBends: [0, 0.85, 0.8, 0.7],
+	baseFingerBends: [0, 1, 1, 1],
+	thumbBend: 0,
+	thumbExtension: 1,
+	thumbAngle: -0.5
+});
+HandPosition.MITTEN = completeHandShape({
+	splay: -0.2,
+	fingerBends: [0, 0, 0, 0],
+	baseFingerBends: [0, 0, 0, 0],
+	thumbBend: 0,
+	thumbExtension: 0.5,
+	thumbAngle: -0.5
+});
+HandPosition.WEAK_POINT = completeHandShape({
+	splay: 1,
+	fingerBends: [0.3, 1, 1, 1]
+});
+HandPosition.ONE = completeHandShape({
+	splay: 1,
+	fingerBends: [0, 1, 1, 1]
+});
+HandPosition.TWO = completeHandShape({
+	splay: 1,
+	fingerBends: [0, 0, 1, 1]
+});
+HandPosition.THREE = completeHandShape({
+	splay: 1,
+	fingerBends: [0, 0, 0, 1]
+});
+HandPosition.FOUR = completeHandShape({
+	splay: 1,
+	fingerBends: [0, 0, 0, 0]
+});
+HandPosition.FIVE = completeHandShape({
+	splay: 1,
+	fingerBends: [0, 0, 0, 0],
+	thumbBend: 0,
+});
 
 const finger = (baseAngle, angle, ...lengths) => {
 	let point = Vector3.zero;
@@ -175,7 +168,7 @@ const finger = (baseAngle, angle, ...lengths) => {
 	}
 };
 
-const generalHand = (shape = { }, left) => {
+const generalHand = (shape = {}, left) => {
 	const {
 		thumbAngle,
 		fingerBends,
@@ -189,7 +182,7 @@ const generalHand = (shape = { }, left) => {
 	const leftSign = left ? -1 : 1;
 
 	renderer.save();
-	
+
 	// palm
 	const centeredPalm = Prism.fromDimensions(
 		PALM_HEIGHT, FINGER_LENGTHS.length * KNUCKLE_WIDTH, PALM_THICKNESS
@@ -259,5 +252,3 @@ const generalHand = (shape = { }, left) => {
 
 	renderer.restore();
 };
-
-const hand = position => generalHand(HAND_POSITION_SHAPES.get(position));

@@ -2,7 +2,7 @@ const makeWristShape = (position, pointer, thumb, toElbow = Vector3.left) => ({
 	position, pointer, thumb, toElbow
 });
 
-const getWristInfo = ({ position, pointer, thumb, toElbow }, left) => {
+const getWristInfo = (position, pointer, thumb, toElbow, left) => {
 	pointer = pointer.normalized;
 	thumb = thumb.normalized;
 	toElbow = toElbow.normalized;
