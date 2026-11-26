@@ -78,7 +78,7 @@ const onHead = (v, r) => HEAD.position.plus(v.normalized.times(HEAD.radius * r))
 const inDirection = (point, v, r) => point.plus(v.normalized.times(r));
 
 const FRONT = onChest(0, 0, FRONT_Z);
-const LARGE_CIRCLE = new FlatCircle(
+const BIG_CIRCLE = new FlatCircle(
 	FRONT, SHOULDER_WIDTH * 0.75	
 );
 const SMALL_CIRCLE_RADIUS = SHOULDER_WIDTH / 2;
@@ -145,7 +145,7 @@ const transformWrist = (wrist, matrix) => {
 const DEFAULT_POSE = {
 	position: BY_SIDE,
 	pointer: new Vector3(-0.1, 1, 0),
-	roll: Math.PI / 2,
+	roll: Math.PI,
 	toElbow: Vector3.left,
 	hand: HandPosition.FLAT
 };

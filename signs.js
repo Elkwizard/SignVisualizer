@@ -396,6 +396,16 @@ signs.The = signs.Same.rightHand.withMotion(
 	)
 );
 
+signs.No = signs.The.start
+	.withTiming(GESTURE_TIMING)
+	.at(SMALL_CIRCLE.at(0.5));
+
+signs.Yes = signs.No.turn.withHandShape(HandPosition.FLAT);
+
+signs.May = signs.Yes.withMotion([
+	{ roll: -0.5 }, { roll: 0.5 }
+]).turn.times(2).for(1);
+
 signs.Big = Sign.composite(
 	signs.Same.unturn,
 	signs.Same.unturn.further(SHOULDER_WIDTH)
@@ -544,7 +554,7 @@ signs.I = Sign.keyframed(
 		roll: 1
 	},
 	GESTURE_TIMING(FRONT)
-).raise(HAND_LENGTH);
+).raise(PALM_HEIGHT);
 
 signs.You = Sign.keyframed(
 	{
@@ -607,12 +617,7 @@ signs.Very = Sign.keyframed(
 const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
 
 { // [This] signs
-	const toss = ({ normalized: dir }, roll) => {
-		const rest = {
-			position: BESIDE_HEAD,
-			pointer: new Vector3(-0.1, -1, 0),
-			roll: -1
-		};
+	const toss = ({ normalized: dir }, roll, rest) => {
 		return Sign.keyframed(
 			{ hand: HandPosition.ONE },
 			TOSS_TIMING(
@@ -620,7 +625,7 @@ const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
 				{
 					pointer: dir,
 					ease: overshoot,
-					position: BESIDE_HEAD
+					position: rest.position
 						.plus(dir.times(FORE_ARM_LENGTH + PALM_HEIGHT))
 						.plus(Vector3.y(FORE_ARM_LENGTH - HAND_LENGTH * 0.75)),
 					roll
@@ -630,16 +635,31 @@ const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
 		);
 	};
 
-	signs.This = toss(new Vector3(0.2, -1, -0.7), -Math.PI);
+	const UP = {
+		position: BESIDE_HEAD,
+		pointer: new Vector3(-0.1, -1, 0),
+		roll: -1
+	};
+
+	signs.This = toss(new Vector3(0.2, -1, -0.7), -Math.PI, UP);
 	signs.These = signs.This.withHandShape(HandPosition.TWO);
 
-	signs.That = toss(new Vector3(0.5, -1, 0.7), 0.5);
+	signs.That = toss(new Vector3(0.5, -1, 0.7), 0.5, UP);
 	signs.Those = signs.That.withHandShape(HandPosition.TWO);
 
-	signs.There = toss(new Vector3(0.1, 1, 0.7), 0);
+	const DOWN = {
+		...UP,
+		pointer: new Vector3(0.2, 0, 1),
+		position: BIG_CIRCLE.at(0.6)
+	};
+
+	signs.There = toss(new Vector3(0.1, 1, 0.7), 0, DOWN);
 	signs.PluralThere = signs.There.withHandShape(HandPosition.TWO);
 
-	signs.Here = toss(new Vector3(0.1, 1, 0.1), 0);
+	signs.Here = toss(new Vector3(0.1, 1, 0.1), 0, {
+		...DOWN,
+		pointer: new Vector3(0.2, 0.5, 1)
+	});
 }
 
 signs.Let = Sign.keyframed(
@@ -769,13 +789,3 @@ signs.Of = signs.Or.start.at(FRONT).rollOver.swap
 	.withTiming(CONNECT_TIMING);
 
 signs.From = signs.Of.backward;
-
-signs.No = signs.The.start
-	.withTiming(GESTURE_TIMING)
-	.at(SMALL_CIRCLE.at(0.5));
-
-signs.Yes = signs.No.turn.withHandShape(HandPosition.FLAT);
-
-signs.May = signs.Yes.withMotion([
-	{ roll: -0.5 }, { roll: 0.5 }
-]).turn.times(2).for(1);
