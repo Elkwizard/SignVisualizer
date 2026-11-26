@@ -79,7 +79,10 @@ const inDirection = (point, v, r) => point.plus(v.normalized.times(r));
 
 const FRONT = onChest(0, 0, FRONT_Z);
 const BIG_CIRCLE = new FlatCircle(
-	FRONT, SHOULDER_WIDTH * 0.75	
+	FRONT, SHOULDER_WIDTH	
+);
+const SHOULDER_CIRCLE = new FlatCircle(
+	onChest(1, 0, 5), FORE_ARM_LENGTH + HAND_LENGTH
 );
 const NEAR_CIRCLE = new FlatCircle(
 	new Vector3(FRONT.x, FRONT.y, 0), SHOULDER_WIDTH * 0.65
@@ -90,6 +93,7 @@ const SMALL_CIRCLE = new FlatCircle(
 	SMALL_CIRCLE_CENTER, SMALL_CIRCLE_RADIUS
 );
 const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.2);
+const HELD_UP = REST_ELBOW.minus(Vector3.y(FORE_ARM_LENGTH + HAND_LENGTH));
 
 const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
 

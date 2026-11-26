@@ -6,6 +6,13 @@ const TIME = 100;
 scene.camera.position = new Vector3(0, -3, 60);
 scene.camera.direction = Vector3.backward;
 
+const circles = [
+	[SMALL_CIRCLE, Color.SKY_BLUE],
+	[BIG_CIRCLE, Color.ORANGE],
+	[SHOULDER_CIRCLE, Color.LIME],
+	[NEAR_CIRCLE, Color.MAGENTA]
+];
+
 // let wristRoll = new Animatable(0, 50);
 
 // const sign = Sign.sequence(
@@ -15,8 +22,8 @@ scene.camera.direction = Vector3.backward;
 // const sign = Object.values(signs).at(-1);
 // const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
 // const sign = Sign.sequence(Random.shuffle(Object.values(signs)).reverse());
-const sign = signs.Or;//Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
-// const sign = Object.values(signs).at(-1).times(10);
+// const sign = signs.Or;//Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
+const sign = Object.values(signs).at(-1).times(10);
 // const sign = Sign.sequence([
 // signs.Big,
 // signs.Small,
@@ -124,6 +131,17 @@ intervals.continuous(time => {
 			const distance = scene.camera.position.mag;
 			scene.camera.direction.rotateXZ(0.03);
 			scene.camera.position = scene.camera.direction.times(-distance);
+		}
+
+		for (let n = 0; n < 2; n++) {
+			for (const [circle, color] of circles) {
+				const SAMPLES = 40;
+				renderer.stroke(color, 1).polygon(Array.dim(SAMPLES).map((_, i) => {
+					const point = circle.at(2 * i / SAMPLES);
+					if (n === 1) return reflect.times(point);
+					return point;
+				}));
+			}
 		}
 
 		// const index = ~~(time / TIME) % positions.length;
