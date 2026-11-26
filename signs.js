@@ -45,7 +45,7 @@ const arc = (start, end, away, size, createFrame) => {
 			in: dt / 2,
 			out: dt / 2,
 			position,
-			...createFrame(out, along, t)
+			...createFrame({ out, along, t, position })
 		});
 	}
 	return result;
@@ -395,6 +395,7 @@ const SWING_TIMING = Sign.createArcTiming(0.3, 0.2, 0.5);
 const BOUNCE_TIMING = Sign.createTiming(0.3, 0.2, 0.5);
 const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
+const SWEEP_TIMING = Sign.createArcTiming(0.3, 0.4, 0.3);
 
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
@@ -881,7 +882,7 @@ signs.Teach = Sign.of(signs.Give, signs.Know).withTiming(GROW_TIMING);
 signs.Go = Sign.keyframed(
 	{ roll: Math.PI / 2 },
 	[],
-	arc(NEAR_CIRCLE.at(0.6), SHOULDER_CIRCLE.at(1), Vector3.down, 1, (out, along, t) => ({
+	arc(NEAR_CIRCLE.at(0.6), SHOULDER_CIRCLE.at(1), Vector3.down, 1, ({ along, t }) => ({
 		pointer: along,
 		toElbow: bent(0.4 * (1 - t), 0.3 * (1 - t)),
 		hand: lerp(HandPosition.FIST, HandPosition.FIVE, t),
@@ -908,15 +909,23 @@ signs.All = Sign.keyframed(
 		pointer: new Vector3(-0.5, -0.1, 1),
 		roll: Math.PI
 	},
-	arc(SMALL_CIRCLE.at(0.9), SMALL_CIRCLE.at(0.1), Vector3.right, Math.PI * 0.9, (out, along, t) => ({
+	arc(SMALL_CIRCLE.at(0.9), SMALL_CIRCLE.at(0.1), Vector3.right, Math.PI * 0.9, ({ t }) => ({
 		toElbow: bent(t * 0.4, -t * 0.2)
 	}))
-).both.withTiming(Sign.createArcTiming(0.3, 0.4, 0.3));
+).both.withTiming(SWEEP_TIMING);
 
-{
+signs.Every = Sign.simple(arc(
+	BIG_CIRCLE.at(-0.5), BIG_CIRCLE.at(0.5), Vector3.forward, Math.PI * 0.6, ({ t, position }) => ({
+		roll: Math.PI,
+		pointer: position.minus(SHOULDER_CIRCLE.position),
+		toElbow: bent(0, -0.6 * t)
+	})
+)).withTiming(SWEEP_TIMING);
+
+{ // [Any] signs
 	const pointTo = location => Sign.simple(arc(
 		HELD_UP, location, Vector3.up, 1,
-		out => ({
+		({ out }) => ({
 			hand: HandPosition.ONE,
 			pointer: out
 		})
