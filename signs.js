@@ -123,6 +123,9 @@ class Sign {
 			...getPositions(this.right)
 		]);
 	}
+	get toRightHand() {
+		return this.rightHand.center.minus(this.leftHand.center);
+	}
 	get timing() {
 		return this.getHandTiming(this.hand);
 	}
@@ -201,6 +204,9 @@ class Sign {
 	times(count) {
 		return Sign.sequence(new Array(count).fill(this));
 	}
+	persist(time) {
+		return this.then(this.end.for(time));
+	}
 	for(duration) {
 		const factor = duration / this.duration;
 		return this.map(frame => scaleFrameDuration(frame, factor));
@@ -260,14 +266,15 @@ class Sign {
 		return this.wider(-x, axis);
 	}
 	further(x) {
-		const dir = this.rightHand.center
-			.minus(this.leftHand.center)
-			.normalized;
+		const dir = this.toRightHand.normalized;
 		const move = Matrix4.translation(dir.times(x / 2));
 		return this.transformed(move, move.inverse);
 	}
 	closer(x) {
 		return this.further(-x);
+	}
+	withDistance(distance) {
+		return this.further(distance - this.toRightHand.mag);
 	}
 	away(z) {
 		return this.move(Vector3.z(z));
@@ -396,6 +403,7 @@ const BOUNCE_TIMING = Sign.createTiming(0.3, 0.2, 0.5);
 const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
 const SWEEP_TIMING = Sign.createArcTiming(0.3, 0.4, 0.3);
+const SOLID_SWEEP_TIMING = Sign.createArcTiming(0.2, 0.3, 0.5);
 
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
@@ -430,6 +438,12 @@ signs.More = Sign.keyframed(
 ).rollOver;
 
 signs.Less = signs.More.backward;
+
+[signs.Most, signs.Least] = [signs.More, signs.Less]
+	.map(sign => sign
+		.withMotion([{}, { hand: HandPosition.FIST }])
+		.withTiming(SWING_TIMING)
+	);
 
 signs.Same = Sign.keyframed(
 	{
@@ -544,6 +558,10 @@ signs.Need = Sign.keyframed(
 	true
 ).rollOver.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
 signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
+signs.Just = signs.Want.both
+	.withDistance(PALM_HEIGHT)
+	.at(FRONT)
+	.raise(HAND_LENGTH);
 signs.Close = Sign.heldUp(HandPosition.PINCH, Math.PI / 2);
 signs.Far = Sign.heldUp(HandPosition.UNPINCH, Math.PI / 2);
 signs.One = Sign.heldUp(HandPosition.ONE);
@@ -915,12 +933,13 @@ signs.All = Sign.keyframed(
 ).both.withTiming(SWEEP_TIMING);
 
 signs.Every = Sign.simple(arc(
-	BIG_CIRCLE.at(-0.5), BIG_CIRCLE.at(0.5), Vector3.forward, Math.PI * 0.6, ({ t, position }) => ({
+	BIG_CIRCLE.at(-0.5), BIG_CIRCLE.at(0.45), Vector3.forward, Math.PI * 0.6, ({ t, position }) => ({
 		roll: Math.PI,
 		pointer: position.minus(SHOULDER_CIRCLE.position),
-		toElbow: bent(0, -0.6 * t)
+		toElbow: bent(0, -0.6 * t),
+		hand: lerp(HandPosition.FLAT, HandPosition.CUP, t)
 	})
-)).withTiming(SWEEP_TIMING);
+)).withTiming(SOLID_SWEEP_TIMING);
 
 { // [Any] signs
 	const pointTo = location => Sign.simple(arc(
@@ -942,4 +961,33 @@ signs.Every = Sign.simple(arc(
 		pointTo(BIG_CIRCLE.at(0.8)),
 		pointTo(BIG_CIRCLE.at(1.05)).swap
 	);
+}
+
+{ // [Can]
+	const can = Sign.simple({
+		hand: HandPosition.FIST,
+		pointer: new Vector3(-1, 0, 0.7),
+		position: FRONT,
+		roll: Math.PI / 2
+	});
+
+	const hand = Sign.simple({
+		hand: HandPosition.CURVE,
+		pointer: new Vector3(-0.7, 0.2, 1),
+		position: FRONT,
+		toElbow: bent(-0.5, 0.4)
+	});
+
+	const open = hand
+		.to(sign => sign
+			.raise(PALM_HEIGHT)
+			.with({
+				pointer: new Vector3(-0.4, -1, 0.2),
+				toElbow: bent(1, 0.4)
+			})
+			.inward(PALM_HEIGHT)
+		)
+		.raise(PALM_HEIGHT);
+
+	signs.Can = Sign.of(open.swap, can.for(0.5).persist(0.5));
 }
