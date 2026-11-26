@@ -15,7 +15,7 @@ scene.camera.direction = Vector3.backward;
 // const sign = Object.values(signs).at(-1);
 // const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
 // const sign = Sign.sequence(Random.shuffle(Object.values(signs)).reverse());
-const sign = Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
+const sign = signs.Or;//Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
 // const sign = Object.values(signs).at(-1).times(10);
 // const sign = Sign.sequence([
 // signs.Big,
@@ -103,7 +103,7 @@ intervals.continuous(time => {
 
 		time *= 0.01;
 
-		// renderedSign.draw(time % renderedSign.duration);
+		renderedSign.draw(time % renderedSign.duration);
 
 		for (const { name, sign, dimension, position, screen: { x, y } } of allSigns) {
 			ui.draw(Color.BLACK).text(Font.Arial20, name, x + 4, y + 4);

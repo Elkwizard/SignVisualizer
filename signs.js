@@ -103,12 +103,15 @@ class Sign {
 		const combine = (curr, rest) => {
 			if (curr.length < rest.length)
 				curr = rest.map(() => curr[0]);
-			
-			return curr.map((frame, i) => ({ ...frame, ...rest[i] }));
+
+			return curr.map((frame, i) => {
+				if (frame.delay) return frame;
+				return { ...frame, ...rest[i] };
+			});
 		};
 
 		return Sign.keyframed(
-			{ },
+			{},
 			combine(this.right, framesRight),
 			combine(this.left, framesLeft)
 		);
@@ -228,6 +231,9 @@ class Sign {
 		if (left && right)
 			drawBody(left, right);
 	}
+	static of({ left }, { right }) {
+		return new Sign(left, right);
+	}
 	static sequence(signs) {
 		return new Sign(
 			signs.flatMap(sign => sign.left),
@@ -254,29 +260,31 @@ class Sign {
 			framesOf(right)
 		);
 	}
-	static keyframed(global, keyframesRight, keyframesLeft = []) {
-		const framesOf = (frames, left) => frames.map(
-			frame => {
-				return {
-					in: frame.in ?? global.in ?? 0.5,
-					out: frame.out ?? global.out ?? 0.5,
-					ease: frame.ease ?? global.ease ?? Interpolation.smooth,
-					position: frame.position ?? global.position,
-					pointer: frame.pointer ?? global.pointer,
-					roll: frame.roll ?? global.roll ?? 0,
-					toElbow: frame.toElbow ?? global.toElbow ?? Vector3.left,
-					hand: frame.hand ?? global.hand ?? HandPosition.FLAT
-				};
-			}
+	static keyframed(global, keyframesRight, keyframesLeft = [], flipLeft = false) {
+		const frameOf = frame => ({
+			in: frame.in ?? global.in ?? 0.5,
+			out: frame.out ?? global.out ?? 0.5,
+			ease: frame.ease ?? global.ease ?? Interpolation.smooth,
+			position: frame.position ?? global.position,
+			pointer: frame.pointer ?? global.pointer,
+			roll: frame.roll ?? global.roll ?? 0,
+			toElbow: frame.toElbow ?? global.toElbow ?? Vector3.left,
+			hand: frame.hand ?? global.hand ?? HandPosition.FLAT,
+			delay: frame.delay ?? global.delay ?? false
+		});
+
+		const result = new Sign(
+			keyframesLeft.map(frameOf),
+			keyframesRight.map(frameOf)
 		);
 
-		return new Sign(
-			framesOf(keyframesLeft, true),
-			framesOf(keyframesRight, false)
-		);
+		if (flipLeft)
+			return result.transformed(Matrix4.identity(), reflect);
+
+		return result;
 	}
 	static simple(frame) {
-		return Sign.keyframed({ }, Sign.untimed(frame));
+		return Sign.keyframed({}, Sign.untimed(frame));
 	}
 	static staticHands(hand, pointer, roll, left, right = left) {
 		const transformFrame = ([duration, position, pointer, roll]) => ({
@@ -347,8 +355,7 @@ signs.empty = Sign.keyframed(
 signs.More = Sign.keyframed(
 	{
 		pointer: new Vector3(-1, 0.1, 0.5),
-		roll: Math.PI,
-		rollOver: true
+		roll: Math.PI
 	},
 	GROW_TIMING(
 		atDistance("y", 0.1),
@@ -431,7 +438,7 @@ signs.Do = Sign.keyframed(
 		roll: Math.PI
 	},
 	Sign.createTiming(0.1, 0.3, 0.6)(
-		{	
+		{
 			position: atDistance("x", 1),
 			pointer: new Vector3(-0.2, -0.2, 1)
 		},
@@ -449,6 +456,21 @@ signs.Not = Sign.keyframed(
 	GESTURE_TIMING(SMALL_CIRCLE.at(0.3))
 ).both.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
 
+signs.Need = Sign.keyframed(
+	{
+		hand: HandPosition.CUP,
+		roll: Math.PI
+	},
+	GESTURE_TIMING({
+		position: REST_ELBOW,
+		pointer: new Vector3(1, 0, 0.2),
+	}),
+	GESTURE_TIMING({
+		position: NECK.minus(Vector3.y(UPPER_ARM_LENGTH)),
+		pointer: new Vector3(1, -0.5, 0.2)
+	}),
+	true
+).rollOver.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
 signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
 signs.Close = Sign.heldUp(HandPosition.PINCH, Math.PI / 2);
 signs.Far = Sign.heldUp(HandPosition.UNPINCH, Math.PI / 2);
@@ -553,7 +575,7 @@ signs.We = Sign.composite(
 	);
 
 	signs.Autism = signs.Think.both;
-	
+
 	signs.Know = Sign.keyframed(
 		{
 			hand: HandPosition.CUP,
@@ -566,7 +588,7 @@ signs.We = Sign.composite(
 	);
 
 	signs.Mind = signs.Know.both;
-	
+
 	signs.Forget = signs.Know.to(sign => sign
 		.withHandShape(HandPosition.FLAT)
 		.at(onHead(knowDir, 3))
@@ -621,7 +643,7 @@ const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
 }
 
 signs.Let = Sign.keyframed(
-	{ },
+	{},
 	GESTURE_TIMING(signs.More.right[0]),
 	GESTURE_TIMING(signs.More.left[0])
 ).map(frame => ({
@@ -640,19 +662,19 @@ signs.Or = Sign.keyframed(
 		roll: Math.PI * 0.55,
 		ease: Interpolation.LINEAR
 	},
-	Sign.untimed(
-		SMALL_CIRCLE.at(0.5)
-	),
-	Sign.untimed(
-		SMALL_CIRCLE.at(-0.5)
-			.plus(new Vector3(0, -PALM_WIDTH, 0))
+	Sign.untimed(Vector3.origin),
+	Sign.untimed(new Vector3(0, -PALM_WIDTH, 0)),
+	true
+)
+	.at(SMALL_CIRCLE.at(0.3))
+	.to(sign => sign.move(new Vector3(
+		PALM_HEIGHT / 2, PALM_HEIGHT * 2, -PALM_HEIGHT * 2
+	)))
+	.with(
+		{ pointer: new Vector3(-1, -0.3, 0.5), toElbow: bent(0.5) },
+		{ pointer: new Vector3(-1, 0.3, 1) }
 	)
-).to(sign => sign.move(new Vector3(
-	PALM_HEIGHT / 2, PALM_HEIGHT * 2, -PALM_HEIGHT * 2
-))).with(
-	{ pointer: new Vector3(-1, -0.3, 0.5) },
-	{ pointer: new Vector3(-1, 0.3, 1) }
-).withTiming(Sign.createTiming(0.3, 0.3, 0.4));
+	.withTiming(Sign.createTiming(0.3, 0.3, 0.4));
 
 signs.Thing = Sign.keyframed(
 	{
@@ -679,12 +701,12 @@ signs.Many = signs.Thing
 	.to(sign => sign.swap.both.withHandShape(HandPosition.FIVE));
 
 signs.Much = signs.Many.withMotion([
-	{ }, { hand: HandPosition.CUP }
+	{}, { hand: HandPosition.CUP }
 ]);
 
 signs.Some = signs.Much.end.upsideDown.with({
 	pointer: new Vector3(-1, -0.3, 1)
-}).outward(KNUCKLE_WIDTH);
+}).outward(KNUCKLE_WIDTH).withTiming(GESTURE_TIMING);
 
 signs.Few = signs.Many.upsideDown;
 
@@ -703,7 +725,8 @@ signs.Who = Sign.keyframed(
 	{
 		hand: HandPosition.FIVE,
 		pointer: new Vector3(0, -1, 0.2),
-		roll: Math.PI
+		roll: Math.PI,
+		toElbow: bent(0.4)
 	},
 	GESTURE_TIMING(FRONT_OF_FACE)
 );
@@ -715,15 +738,13 @@ signs.A = signs.Who
 		roll: -Math.PI / 2
 	});
 
-{
-	const pointer = new Vector3(0.5, -1, 0.4);
-	signs.Why = Sign.keyframed(
-		{ roll: Math.PI, pointer },
-		GESTURE_TIMING(
-			inDirection(SHOULDER, pointer, ARM_LENGTH * 0.7)
-		)
-	).both;
-}
+signs.Why = Sign.keyframed(
+	{
+		pointer: new Vector3(0.5, -1, 0.2),
+		roll: Math.PI
+	},
+	GESTURE_TIMING(SHOULDER)
+).outward(ARM_LENGTH * 0.7).both;
 
 signs.What = signs.Why
 	.lower(UPPER_ARM_LENGTH)
@@ -740,13 +761,21 @@ signs.Of = signs.Or.start.at(FRONT).rollOver.swap
 	.to(sign => sign
 		.further(SHOULDER_WIDTH)
 		.wider(SHOULDER_WIDTH)
-		.with(
-			{ }, {
-				pointer: new Vector3(-1, -1, -0.4),
-				toElbow: bent(0.5)
-			}
-		)
+		.with({}, {
+			pointer: new Vector3(-1, -1, -0.4),
+			toElbow: bent(0.5)
+		})
 	)
 	.withTiming(CONNECT_TIMING);
 
 signs.From = signs.Of.backward;
+
+signs.No = signs.The.start
+	.withTiming(GESTURE_TIMING)
+	.at(SMALL_CIRCLE.at(0.5));
+
+signs.Yes = signs.No.turn.withHandShape(HandPosition.FLAT);
+
+signs.May = signs.Yes.withMotion([
+	{ roll: -0.5 }, { roll: 0.5 }
+]).turn.times(2).for(1);

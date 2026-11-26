@@ -27,6 +27,7 @@ const BESIDE_HEAD = HEAD.position.plus(
 		HAND_LENGTH
 	)
 );
+const NECK = Vector3.origin;
 const FROM_FRONT = new Vector3(-1, -0.3, -0.3);
 const REST_ELBOW = new Vector3(
 	BY_SIDE.x,
@@ -85,7 +86,7 @@ const SMALL_CIRCLE_CENTER = FRONT.plus(Vector3.z(SMALL_CIRCLE_RADIUS));
 const SMALL_CIRCLE = new FlatCircle(
 	SMALL_CIRCLE_CENTER, SMALL_CIRCLE_RADIUS
 );
-const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.5);
+const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.2);
 
 const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
 
