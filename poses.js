@@ -87,51 +87,34 @@ const SMALL_CIRCLE = new FlatCircle(
 );
 const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.5);
 
-class Body {
-	constructor(position) {
-		this.position = position;
-	}
-	getTransform(left) {
-		const move = Matrix4.translation(this.position);
-		const flip = Matrix4.scale(new Vector3(-1, 1, 1));
+const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
 
-		return Matrix4.mulMatrices([
-			...(left ? [flip] : []),
-			move
-		]);
-	}
-	draw(leftArm, rightArm) {
+const drawBody = (leftArm, rightArm) => {
+	const torso = Prism.fromDimensions(
+		SHOULDER_WIDTH, TORSO_HEIGHT, TORSO_THICKNESS
+	).move(Vector3.y(TORSO_HEIGHT / 2));
+	renderer.draw(TORSO_COLOR).prism(torso);
+
+	renderer.draw(HEAD_COLOR).sphere(HEAD);
+
+	for (const point of toDebug)
+		renderer.draw(Color.BLUE).sphere(point, 1);
+
+	const drawArm = (pose, left) => {
+		const localize = left ? reflect : Matrix4.identity();
+		const local = transformWrist(pose, localize);
+		const wrist = getSimpleWristInfo(local, left);
+
 		renderer.save();
-		renderer.translate(this.position);
-
-		const torso = Prism.fromDimensions(
-			SHOULDER_WIDTH, TORSO_HEIGHT, TORSO_THICKNESS
-		).move(Vector3.y(TORSO_HEIGHT / 2));
-		renderer.draw(TORSO_COLOR).shape(torso);
-
-		renderer.draw(HEAD_COLOR).sphere(HEAD);
-
-		for (const point of toDebug)
-			renderer.draw(Color.BLUE).sphere(point, 1);
-
-		const renderArm = (pose, left) => {
-			const localize = this.getTransform(left);
-			const local = transformWrist(pose, localize);
-			const wrist = getSimpleWristInfo(local, left);
-
-			renderer.save();
-			arm(localize.times(SHOULDER), wrist);
-			renderer.drawThrough(wrist.transform, () => {
-				generalHand(local.hand, left);
-			});
-			renderer.restore();
-		};
-		renderArm(leftArm, true);
-		renderArm(rightArm, false);
-
+		arm(localize.times(SHOULDER), wrist);
+		renderer.drawThrough(wrist.transform, () => {
+			generalHand(local.hand, left);
+		});
 		renderer.restore();
-	}
-}
+	};
+	drawArm(leftArm, true);
+	drawArm(rightArm, false);
+};
 
 const getSimpleWristInfo = ({ pointer, position, roll, toElbow }, left) => {
 	if (left) roll = Math.PI - roll;

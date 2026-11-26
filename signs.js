@@ -8,8 +8,6 @@ const addRoll = (frame, roll) => ({
 	roll: normalizeAngle(frame.roll + roll)
 });
 
-const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
-
 const toDebug = [];
 Object.defineProperty(window, "k", {
 	set: v => toDebug.push(v)
@@ -223,12 +221,12 @@ class Sign {
 	away(z) {
 		return this.move(Vector3.z(z));
 	}
-	draw(body, time) {
+	draw(time) {
 		const left = samplePose(this.left, time);
 		const right = samplePose(this.right, time);
 
 		if (left && right)
-			body.draw(left, right);
+			drawBody(left, right);
 	}
 	static sequence(signs) {
 		return new Sign(
