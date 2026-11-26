@@ -16,6 +16,7 @@ const PALM_HEIGHT = LONGEST_FINGER;
 const PALM_THICKNESS = 0.8;
 const THUMB_OFFSET = PALM_HEIGHT - (Number.sum(THUMB_LENGTH) - 1);
 const HAND_LENGTH = PALM_HEIGHT + LONGEST_FINGER;
+const PALM_WIDTH = FINGER_LENGTHS.length * KNUCKLE_WIDTH;
 
 const MIN_THUMB_EXTENSION = -0.3;
 const MAX_THUMB_EXTENSION = -2.3;
@@ -190,12 +191,12 @@ const generalHand = (shape = {}, left) => {
 
 	// palm
 	const centeredPalm = Prism.fromDimensions(
-		PALM_HEIGHT, FINGER_LENGTHS.length * KNUCKLE_WIDTH, PALM_THICKNESS
+		PALM_HEIGHT, PALM_WIDTH, PALM_THICKNESS
 	);
 	const palm = centeredPalm.move(new Vector3(
 		PALM_HEIGHT / 2, centeredPalm.height / 2, 0
 	));
-	renderer.translate(new Vector3(-PALM_HEIGHT / 2, -palm.height / 2, 0));
+	renderer.translate(new Vector3(-PALM_HEIGHT, -palm.height / 2, 0));
 	renderer.draw(PALM_COLOR).shape(palm);
 
 	{ // thumb

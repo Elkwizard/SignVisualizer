@@ -13,12 +13,12 @@ const HEAD_COLOR = Color.WHITE;//GREEN
 
 // places
 const SHOULDER = Vector3.x(SHOULDER_WIDTH / 2);
-const CHEST_Z_UNIT = KNUCKLE_WIDTH / 4;
+const CHEST_Z_UNIT = KNUCKLE_WIDTH / 2;
 const FRONT_Z = HAND_LENGTH / CHEST_Z_UNIT;
 const BY_SIDE = new Vector3(
-	SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 2,
+	SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 1.5,
 	ARM_LENGTH * 0.96,
-	HAND_LENGTH / 2
+	PALM_HEIGHT
 );
 const BESIDE_HEAD = HEAD.position.plus(
 	new Vector3(
@@ -28,6 +28,11 @@ const BESIDE_HEAD = HEAD.position.plus(
 	)
 );
 const FROM_FRONT = new Vector3(-1, -0.3, -0.3);
+const REST_ELBOW = new Vector3(
+	BY_SIDE.x,
+	SHOULDER.y + UPPER_ARM_LENGTH,
+	BY_SIDE.z
+);
 
 const HAND_DISTANCES = new Gradient([
 	KNUCKLE_WIDTH * 2,
@@ -38,6 +43,19 @@ const HAND_DISTANCES = new Gradient([
 	start: i,
 	value: v
 })));
+
+class FlatCircle {
+	constructor(position, radius) {
+		this.position = position;
+		this.radius = radius;
+	}
+	at(theta, z = 0) {
+		const { x, y } = Vector2.fromAngle((1 - theta) * Math.PI, 0);
+		return new Vector3(y, z, x)
+			.times(this.radius)
+			.plus(this.position);
+	}
+}
 
 const atDistance = (coord, disp) => {
 	const x = HAND_DISTANCES.sample(Math.abs(disp)) * Math.sign(disp);
@@ -56,7 +74,18 @@ const onChest = (x, y, z = 0) => {
 
 const onHead = (v, r) => HEAD.position.plus(v.normalized.times(HEAD.radius * r));
 
+const inDirection = (point, v, r) => point.plus(v.normalized.times(r));
+
 const FRONT = onChest(0, 0, FRONT_Z);
+const LARGE_CIRCLE = new FlatCircle(
+	FRONT, SHOULDER_WIDTH * 0.75	
+);
+const SMALL_CIRCLE_RADIUS = SHOULDER_WIDTH / 2;
+const SMALL_CIRCLE_CENTER = FRONT.plus(Vector3.z(SMALL_CIRCLE_RADIUS));
+const SMALL_CIRCLE = new FlatCircle(
+	SMALL_CIRCLE_CENTER, SMALL_CIRCLE_RADIUS
+);
+const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.5);
 
 class Body {
 	constructor(position) {
@@ -81,6 +110,9 @@ class Body {
 		renderer.draw(TORSO_COLOR).shape(torso);
 
 		renderer.draw(HEAD_COLOR).sphere(HEAD);
+
+		for (const point of toDebug)
+			renderer.draw(Color.BLUE).sphere(point, 1);
 
 		const renderArm = (pose, left) => {
 			const localize = this.getTransform(left);

@@ -12,7 +12,14 @@ const UPPER_ARM_COLOR = Color.WHITE; //PURPLE
 
 const arm = (shoulder, wrist) => {
 	renderer.stroke(Color.ORANGE, 0.2).arrow(wrist.position, wrist.position.plus(wrist.toElbow.times(5)));
-	const toWrist = wrist.position.minus(shoulder);
+
+	const trueWrist = wrist.position.minus(wrist.pointer.times(PALM_HEIGHT));
+	const optimalElbow = trueWrist.plus(wrist.toElbow.times(FORE_ARM_LENGTH));
+	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(trueWrist, optimalElbow);
+	// renderer.stroke(UPPER_ARM_COLOR, UPPER_ARM_WIDTH).line(optimalElbow, shoulder);
+	return;
+
+	const toWrist = trueWrist.minus(shoulder);
 	const A = UPPER_ARM_LENGTH;
 	const B = FORE_ARM_LENGTH;
 	const L = toWrist.mag;
@@ -24,9 +31,8 @@ const arm = (shoulder, wrist) => {
 	const elbowDir = wristDir.cross(wristDir.cross(wrist.toElbow)).normalized;
 	
 	const elbow = elbowCenter.plus(elbowDir.times(-altitude));
-	// wrist.toElbow.cross()
 
-	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(wrist.position, elbow);
+	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(trueWrist, elbow);
 	renderer.draw(JOINT_COLOR).sphere(elbow, UPPER_ARM_WIDTH / 2);
 	renderer.stroke(UPPER_ARM_COLOR, UPPER_ARM_WIDTH).line(shoulder, elbow);
 	renderer.draw(JOINT_COLOR).sphere(shoulder, SHOULDER_RADIUS);

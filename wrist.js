@@ -6,6 +6,7 @@ const getWristInfo = (position, pointer, thumb, toElbow, left) => {
 	pointer = pointer.normalized;
 	thumb = thumb.normalized;
 	toElbow = toElbow.normalized;
+	if (left) toElbow.y *= -1;
 
 	const middle = pointer.cross(thumb);
 	const rotate = new Matrix4(new Matrix3(

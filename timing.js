@@ -62,24 +62,42 @@ const getSequenceDuration = keyframes => Number.sum(
 
 
 const extend = (keyframes, duration) => {
-	if (duration <= 0.0000001) return;
+	if (duration <= 0.0000001)
+		return keyframes;
+	
 	let pose = DEFAULT_POSE;
 	if (duration < 0.1 && keyframes.length)
 		pose = keyframes.at(-1);
-	keyframes.push({
+
+	const frame = {
 		...pose,
+		delay: true,
 		in: duration / 2,
 		out: duration / 2,
 		ease: Interpolation.smooth
-	});
+	};
+
+	return [...keyframes, frame];
 };
+
+const isJustDelay = keyframes => keyframes.every(frame => frame.delay);
 
 const alignSequences = (left, right) => {
 	const leftDuration = getSequenceDuration(left);
 	const rightDuration = getSequenceDuration(right);
+
+	if (isJustDelay(left))
+		return [extend([], rightDuration), right];
+	
+	if (isJustDelay(right))
+		return [left, extend([], leftDuration)];
+
 	const duration = Math.max(leftDuration, rightDuration);
-	extend(left, duration - leftDuration);
-	extend(right, duration - rightDuration);
+	
+	return [
+		extend(left, duration - leftDuration),
+		extend(right, duration - rightDuration)
+	];
 };
 
 const getSequenceTiming = keyframes => {
