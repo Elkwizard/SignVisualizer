@@ -5,7 +5,8 @@ const normalizeAngle = angle => {
 
 const addRoll = (frame, roll) => ({
 	...frame,
-	roll: normalizeAngle(frame.roll + roll)
+	roll: normalizeAngle(frame.roll + roll),
+	toElbow: frame.toElbow?.rotateYZ(-roll)
 });
 
 const toDebug = [];
@@ -118,8 +119,17 @@ class Sign {
 	}
 	map(fnLeft, fnRight = fnLeft) {
 		const map = (arr, fn) => arr.map(frame => {
-			if (frame.delay) return frame;
-			return fn(frame);
+			const changed = fn(frame);
+
+			if (frame.delay)
+				return {
+					...frame,
+					in: changed.in,
+					out: changed.out,
+					ease: changed.ease
+				};
+			
+			return changed;
 		});
 		return new Sign(
 			map(this.left, fnLeft),
@@ -331,7 +341,7 @@ const signs = { __proto__: null };
 
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);
 const GROW_TIMING = Sign.createTiming(0.1, 0.6, 0.3);
-const CONNECT_TIMING = Sign.createTiming(0.4, 0.2, 0.4);
+const SWING_TIMING = Sign.createTiming(0.3, 0.2, 0.5);
 const BOUNCE_TIMING = Sign.createTiming(0.3, 0.2, 0.5);
 const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
 
@@ -592,7 +602,8 @@ signs.We = Sign.composite(
 			pointer: new Vector3(-0.6, -1, -0.2),
 			roll: 0.5
 		},
-		GESTURE_TIMING(
+		SETTLE_TIMING(
+			onHead(knowDir, 1.7),
 			onHead(knowDir, 1.2)
 		)
 	);
@@ -739,7 +750,7 @@ signs.Hope = Sign.composite(
 		roll: Math.PI / 2,
 		toElbow: bent(1)
 	}).both
-).withTiming(CONNECT_TIMING);
+).withTiming(SWING_TIMING);
 
 signs.Who = Sign.keyframed(
 	{
@@ -786,6 +797,51 @@ signs.Of = signs.Or.start.at(FRONT).rollOver.swap
 			toElbow: bent(0.5)
 		})
 	)
-	.withTiming(CONNECT_TIMING);
+	.withTiming(SWING_TIMING);
 
 signs.From = signs.Of.backward;
+
+signs.Take = Sign.keyframed(
+	{},
+	[],
+	GROW_TIMING(
+		{
+			position: BIG_CIRCLE.at(0.8),
+			pointer: new Vector3(0.1, -0.3, 1),
+			toElbow: bent(0.2, 0.4),
+			hand: HandPosition.CLAW
+		},
+		{
+			position: SMALL_CIRCLE.at(0.2),
+			pointer: new Vector3(-0.5, -0.3, 1),
+			toElbow: bent(0.2, -0.1),
+			hand: HandPosition.FIST
+		}
+	)
+);
+
+signs.Get = signs.Take.turnOver.withHandShape(HandPosition.CUP);
+signs.Give = signs.Get.backward;
+signs.Put = signs.Take.backward;
+signs.Learn = Sign.of(signs.Get, signs.Know).withTiming(GROW_TIMING);
+signs.Teach = Sign.of(signs.Give, signs.Know).withTiming(GROW_TIMING);
+
+signs.Go = Sign.keyframed(
+	{ roll: Math.PI / 2 },
+	[],
+	SWING_TIMING(
+		{
+			pointer: new Vector3(0, 0.5, 1),
+			position: NEAR_CIRCLE.at(0.6),
+			hand: HandPosition.FIST,
+			toElbow: bent(0.4, 0.3)
+		},
+		{
+			pointer: new Vector3(-0.5, 0, 1),
+			position: BIG_CIRCLE.at(0.9),
+			hand: HandPosition.FIVE
+		}
+	)
+);
+
+signs.Come = signs.Go.backward;

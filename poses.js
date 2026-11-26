@@ -81,6 +81,9 @@ const FRONT = onChest(0, 0, FRONT_Z);
 const BIG_CIRCLE = new FlatCircle(
 	FRONT, SHOULDER_WIDTH * 0.75	
 );
+const NEAR_CIRCLE = new FlatCircle(
+	new Vector3(FRONT.x, FRONT.y, 0), SHOULDER_WIDTH * 0.65
+);
 const SMALL_CIRCLE_RADIUS = SHOULDER_WIDTH / 2;
 const SMALL_CIRCLE_CENTER = FRONT.plus(Vector3.z(SMALL_CIRCLE_RADIUS));
 const SMALL_CIRCLE = new FlatCircle(
