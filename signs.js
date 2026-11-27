@@ -89,9 +89,12 @@ class Sign {
 	}
 	get upsideDown() {
 		return this.transformedAt(
-			Matrix4.scale(new Vector3(0, -1, 0)),
+			Matrix4.scale(new Vector3(1, -1, 1)),
 			this.center
 		).map(frame => addRoll(frame, Math.PI));
+	}
+	get upsideDownMotion() {
+		return this.withMotion(this.upsideDown);
 	}
 	get turn() {
 		return this.roll(Math.PI / 2);
@@ -123,10 +126,21 @@ class Sign {
 		return this.getHandTiming(this.hand);
 	}
 	forLeft(fn) {
-		return Sign.of(fn(this.leftHand), this.rightHand);
+		return this.forBoth(fn, x => x);
 	}
 	forRight(fn) {
-		return Sign.of(this.leftHand, fn(this.rightHand));
+		return this.forBoth(x => x, fn);
+	}
+	forBoth(fnLeft, fnRight) {
+		return Sign.of(fnLeft(this.leftHand), fnRight(this.rightHand));
+	}
+	forStart(fn) {
+		const { start, tail } = this;
+		return fn(start).for(start.duration).then(tail);
+	}
+	forEnd(fn) {
+		const { head, end } = this;
+		return head.then(fn(end).for(end.duration));
 	}
 	toLeft(fn) {
 		return this.to(sign => sign.forLeft(fn));
@@ -143,7 +157,14 @@ class Sign {
 			right(...this.right)
 		);
 	}
-	withMotion(framesRight, framesLeft = framesRight) {
+	withMotion(sign) {
+		const onlyMotion = frame => ({ position: frame.position });
+		return this.withFrames(
+			sign.right.map(onlyMotion),
+			sign.left.map(onlyMotion)
+		);
+	}
+	withFrames(framesRight, framesLeft = framesRight) {
 		const combine = (curr, rest) => {
 			if (curr.length < rest.length)
 				curr = rest.map(() => curr[0]);
@@ -215,7 +236,7 @@ class Sign {
 	to(...changes) {
 		const signs = [this];
 		for (const change of changes)
-			signs.push(change(signs.at(-1)));
+			signs.push(change(signs.at(-1).end));
 		return Sign.composite(...signs);
 	}
 	times(count) {
@@ -299,9 +320,11 @@ class Sign {
 	draw(time) {
 		const sample = (hand, left) => samplePose(hand, time, pose => ({
 			...pose,
-			wrist: fromSimpleWrist(pose, false)
+			wrist: getSimpleWristInfo(transformWrist(
+				pose, left ? reflect : Matrix4.identity()
+			), left)
 		}));
-		const left = sample(this.left, false);
+		const left = sample(this.left, true);
 		const right = sample(this.right, false);
 
 		if (left && right)
@@ -425,6 +448,7 @@ const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
 const SWEEP_TIMING = Sign.createArcTiming(0.3, 0.4, 0.3);
 const SOLID_SWEEP_TIMING = Sign.createArcTiming(0.2, 0.3, 0.5);
+const PUSHED_TIMING = Sign.createArcTiming(0.1, 0.4, 0.5);
 
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
@@ -449,7 +473,7 @@ signs.Less = signs.More.backward;
 
 [signs.Most, signs.Least] = [signs.More, signs.Less]
 	.map(sign => sign
-		.withMotion([{}, { hand: HandPosition.FIST }])
+		.withFrames([{}, { hand: HandPosition.FIST }])
 		.withTiming(SWING_TIMING)
 	);
 
@@ -466,7 +490,7 @@ signs.Other = signs.Same
 	.to(sign => sign.further(HAND_LENGTH * 2))
 	.withTiming(GROW_TIMING);
 
-signs.The = signs.Same.rightHand.withMotion(
+signs.The = signs.Same.rightHand.withFrames(
 	GROW_TIMING(
 		{
 			hand: HandPosition.CUP,
@@ -486,7 +510,7 @@ signs.No = signs.The.start
 
 signs.Yes = signs.No.turn.withHandShape(HandPosition.FLAT);
 
-signs.May = signs.Yes.withMotion([
+signs.May = signs.Yes.withFrames([
 	{ roll: -0.5 }, { roll: 0.5 }
 ]).turn.times(2).for(1);
 
@@ -809,7 +833,7 @@ signs.Many = signs.Thing
 	.closer(PALM_WIDTH / 2)
 	.to(sign => sign.swap.both.withHandShape(HandPosition.FIVE));
 
-signs.Much = signs.Many.withMotion([
+signs.Much = signs.Many.withFrames([
 	{}, { hand: HandPosition.CUP }
 ]);
 
@@ -986,7 +1010,6 @@ signs.Can = Sign.of(
 ).toLeft(sign => sign.pitch(-1.3));
 
 { // [Cause] signs
-
 	signs.Cause = signs.Same
 		.with({ toElbow: bent(1, -1) })
 		.unturn
@@ -994,6 +1017,36 @@ signs.Can = Sign.of(
 		.closer(HAND_LENGTH)
 		.raise(PALM_HEIGHT)
 		.toLeft(sign => sign.pitch(0.4))
-		.toRight(sign => sign.pitch(-0.4));
+		.toRight(sign => sign.pitch(-0.4))
+		.withTiming(BOUNCE_TIMING)
 
+	signs.Then = signs.Cause
+		.forRight(sign => sign
+			.head
+			.raise(PALM_HEIGHT)
+			.to(sign => sign.yaw(Math.PI / 2))
+		);
+
+	signs.Than = signs.Then
+		.forRight(sign => sign
+			.forEnd(sign => sign
+				.unturn
+				.withHandShape(HandPosition.FIST)
+			)
+		);
+
+	signs.Because = signs.Cause
+		.raise(HAND_LENGTH)
+		.forRight(sign => {
+			const sweepDown = Sign.simple(arc(
+				sign.center, FRONT, Vector3.right, Math.PI, ({ t }) => ({
+					pointer: lerp(sign.end.right[0].pointer, new Vector3(-0.3, 0.2, 1), t),
+					roll: t * Math.PI / 2
+				})
+			)).withTiming(PUSHED_TIMING);
+			
+			return sign.head.withTiming(SWING_TIMING).forEnd(() => sweepDown);
+		});
+
+	signs.Reason = signs.Because.upsideDownMotion;
 }
