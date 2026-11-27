@@ -65,12 +65,8 @@ const extend = (keyframes, duration) => {
 	if (duration <= 0.0000001)
 		return keyframes;
 	
-	let pose = DEFAULT_POSE;
-	if (duration < 0.1 && keyframes.length)
-		pose = keyframes.at(-1);
-
 	const frame = {
-		...pose,
+		...(keyframes.at(-1) ?? DEFAULT_POSE),
 		delay: true,
 		in: duration / 2,
 		out: duration / 2,

@@ -24,6 +24,7 @@ const circles = [
 // const sign = Sign.sequence(Random.shuffle(Object.values(signs)).reverse());
 // const sign = signs.Or;//Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
 const sign = Object.values(signs).at(-1).times(10);
+// const sign = signs.Big.times(10);
 // const sign = Sign.sequence([
 // signs.Big,
 // signs.Small,
@@ -143,36 +144,6 @@ intervals.continuous(time => {
 				}));
 			}
 		}
-
-		// const index = ~~(time / TIME) % positions.length;
-		// const nextIndex = (index + 1) % positions.length;
-		// const getCompleteShape = inx => completeHandShape(
-		// 	HAND_POSITION_SHAPES.get(positions[inx])
-		// );
-		// const a = getCompleteShape(index);
-		// const b = getCompleteShape(nextIndex);
-		// const t = Interpolation.smooth((time % TIME) / TIME);
-		// const shape = lerp(a, b, t);
-
-		// const left = keyboard.released(" ");
-
-		// const shoulderPosition = new Vector3(-10, 0, 0);
-		// const wristPosition = new Vector3(...mouse.screen.minus(middle), 0)
-		// 	.times(0.1);
-		// wristRoll.target = keyboard.pressed("w") ? 1 : 0;
-		// const wrist = makeWristShape(
-		// 	wristPosition, Vector3.up, Vector3.left.times(left ? 1 : -1).rotateXZ(wristRoll.value),
-		// 	new Vector3(-1, 0.1, -0.3),
-		// 	left
-		// );
-
-		// arm(shoulderPosition, wrist);
-
-		// renderer.drawThrough(wrist.transform, () => {
-		// 	generalHand(shape, left);
-		// });
-
-		// ui.draw(Color.BLACK).text(Font.Arial40, positions[nextIndex].name, 10, 10);
 	});
 
 	// for (let t = 0; t < 1; t += 0.001) {

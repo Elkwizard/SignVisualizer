@@ -42,9 +42,7 @@ const arc = (start, end, away, size, createFrame) => {
 
 class Sign {
 	constructor(left, right = [...left]) {
-		[this.left, this.right] = alignSequences(
-			left, right
-		);
+		[this.left, this.right] = alignSequences(left, right);
 		this.duration = getSequenceDuration(this.left);
 	}
 	get start() {
@@ -117,6 +115,12 @@ class Sign {
 	}
 	get timing() {
 		return this.getHandTiming(this.hand);
+	}
+	forLeft(fn) {
+		return Sign.of(fn(this.leftHand), this.rightHand);
+	}
+	forRight(fn) {
+		return Sign.of(this.leftHand, fn(this.rightHand));
 	}
 	getHandTiming(hand) {
 		return Sign.createTiming(...getSequenceTiming(this[hand]));
@@ -944,24 +948,19 @@ signs.Every = Sign.simple(arc(
 	);
 }
 
-{ // [Can]
-	const can = Sign.simple({
-		hand: HandPosition.FIST,
-		pointer: new Vector3(-1, 0, 0.7),
-		position: FRONT,
-		roll: Math.PI / 2
-	});
-
-	const hand = Sign.simple({
+signs.Can = Sign.of(
+	Sign.simple({
 		hand: HandPosition.CURVE,
 		pointer: new Vector3(-0.7, 0.2, 1),
 		position: FRONT,
 		toElbow: bent(-0.5, 0.4)
-	});
-
-	const open = hand
+	}).swap
 		.to(sign => sign.pitch(-1.3))
-		.raise(PALM_HEIGHT);
-
-	signs.Can = Sign.of(open.swap, can.for(0.5).persist(0.5));
-}
+		.raise(PALM_HEIGHT),
+	Sign.simple({
+		hand: HandPosition.FIST,
+		pointer: new Vector3(-1, 0, 0.7),
+		position: FRONT,
+		roll: Math.PI / 2
+	}).for(0.5)
+);
