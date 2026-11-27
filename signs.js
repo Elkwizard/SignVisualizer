@@ -1021,14 +1021,16 @@ signs.Can = Sign.of(
 		.withTiming(BOUNCE_TIMING)
 
 	signs.Then = signs.Cause
-		.forRight(sign => sign
+		.swap
+		.forLeft(sign => sign
 			.head
 			.raise(PALM_HEIGHT)
 			.to(sign => sign.yaw(Math.PI / 2))
-		);
+		)
+		.withTiming(DOUBLE_STRIKE_TIMING);
 
 	signs.Than = signs.Then
-		.forRight(sign => sign
+		.forLeft(sign => sign
 			.forEnd(sign => sign
 				.unturn
 				.withHandShape(HandPosition.FIST)
