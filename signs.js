@@ -1037,16 +1037,16 @@ signs.Can = Sign.of(
 
 	signs.Because = signs.Cause
 		.raise(HAND_LENGTH)
-		.forRight(sign => {
-			const sweepDown = Sign.simple(arc(
+		.forRight(sign => sign
+			.head
+			.withTiming(SWING_TIMING)
+			.forEnd(() => Sign.simple(arc(
 				sign.center, FRONT, Vector3.right, Math.PI, ({ t }) => ({
 					pointer: lerp(sign.end.right[0].pointer, new Vector3(-0.3, 0.2, 1), t),
 					roll: t * Math.PI / 2
 				})
-			)).withTiming(PUSHED_TIMING);
-			
-			return sign.head.withTiming(SWING_TIMING).forEnd(() => sweepDown);
-		});
+			)).withTiming(PUSHED_TIMING))
+		);
 
 	signs.Reason = signs.Because.upsideDownMotion;
 }
