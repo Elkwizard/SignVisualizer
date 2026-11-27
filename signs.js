@@ -1,14 +1,3 @@
-const normalizeAngle = angle => {
-	const PI2 = Math.PI * 2;
-	return (angle % PI2 + PI2) % PI2;
-};
-
-const addRoll = (frame, roll) => ({
-	...frame,
-	roll: normalizeAngle(frame.roll + roll),
-	toElbow: frame.toElbow?.rotateYZ(-roll)
-});
-
 const toDebug = [];
 Object.defineProperty(window, "k", {
 	set: v => toDebug.push(v)
@@ -192,6 +181,12 @@ class Sign {
 	roll(roll) {
 		return this.map(frame => addRoll(frame, roll));
 	}
+	yaw(yaw) {
+		return this.map(frame => addYaw(frame, yaw));
+	}
+	pitch(pitch) {
+		return this.map(frame => addPitch(frame, pitch));
+	}
 	then(sign) {
 		return Sign.sequence([this, sign]);
 	}
@@ -212,7 +207,7 @@ class Sign {
 		return this.map(frame => scaleFrameDuration(frame, factor));
 	}
 	transformed(matrixRight, matrixLeft = matrixRight) {
-		matrixLeft = Matrix4.mulMatrices([
+		matrixLeft = Matrix4.mul([
 			reflect, matrixLeft, reflect
 		]);
 		return this.map(
@@ -221,7 +216,7 @@ class Sign {
 		);
 	}
 	transformedAt(matrix, point = FRONT) {
-		return this.transformed(Matrix4.mulMatrices([
+		return this.transformed(Matrix4.mul([
 			Matrix4.translation(point),
 			matrix,
 			Matrix4.translation(point.inverse)
@@ -409,19 +404,6 @@ signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
 );
 
-// signs.Big = Sign.keyframed(
-// 	{
-// 		pointer: new Vector3(-0.2, 0, 1),
-// 		roll: Math.PI / 2
-// 	},
-// 	Sign.createTiming(0.1, 0.6, 0.3)(
-// 		atDistance("x", 1),
-// 		atDistance("x", 4)
-// 	)
-// ).both;
-
-// signs.Small = signs.Big.backward;
-
 signs.More = Sign.keyframed(
 	{
 		pointer: new Vector3(-1, 0.1, 0.5),
@@ -482,10 +464,9 @@ signs.May = signs.Yes.withMotion([
 	{ roll: -0.5 }, { roll: 0.5 }
 ]).turn.times(2).for(1);
 
-signs.Big = Sign.composite(
-	signs.Same.unturn,
-	signs.Same.unturn.further(SHOULDER_WIDTH)
-).withTiming(GROW_TIMING);
+signs.Big = signs.Same.unturn
+	.to(sign => sign.further(ARM_LENGTH))
+	.withTiming(GROW_TIMING);
 
 signs.Small = signs.Big.backward;
 
@@ -979,14 +960,7 @@ signs.Every = Sign.simple(arc(
 	});
 
 	const open = hand
-		.to(sign => sign
-			.raise(PALM_HEIGHT)
-			.with({
-				pointer: new Vector3(-0.4, -1, 0.2),
-				toElbow: bent(1, 0.4)
-			})
-			.inward(PALM_HEIGHT)
-		)
+		.to(sign => sign.pitch(-1.3))
 		.raise(PALM_HEIGHT);
 
 	signs.Can = Sign.of(open.swap, can.for(0.5).persist(0.5));

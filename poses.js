@@ -124,31 +124,6 @@ const drawBody = (leftArm, rightArm) => {
 	drawArm(rightArm, false);
 };
 
-const getSimpleWristInfo = ({ pointer, position, roll, toElbow }, left) => {
-	if (left) roll = Math.PI - roll;
-	
-	pointer = pointer.normalized;
-	const thumb = Vector3.up.cross(pointer).normalized.rotate(
-		pointer.normalized.times(roll)
-	);
-
-	return getWristInfo(
-		position, pointer, thumb,
-		toElbow, left
-	);
-};
-
-const transformWrist = (wrist, matrix) => {
-	const normalMatrix = Matrix3.normal(matrix);
-
-	return {
-		...wrist,
-		position: matrix.times(wrist.position),
-		pointer: normalMatrix.times(wrist.pointer),
-		roll: wrist.roll
-	};
-};
-
 const DEFAULT_POSE = {
 	position: BY_SIDE,
 	pointer: new Vector3(-0.1, 1, 0),
