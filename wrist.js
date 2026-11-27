@@ -18,10 +18,10 @@ const normalizeAngle = angle => {
 	return (angle % PI2 + PI2) % PI2;
 };
 
-const getPalmFacing = wrist => getSimpleWristInfo(wrist).palm.inverse;
-const getThumbFacing = wrist => getSimpleWristInfo(wrist).thumb;
+const getPalmFacing = wrist => getSimpleWristInfo(wrist, false).palm.inverse;
+const getThumbFacing = wrist => getSimpleWristInfo(wrist, false).thumb;
 
-const getWristInfo = (position, pointer, thumb, toElbow, left) => {
+const getWristInfo = ({ position, pointer, thumb, toElbow }, left) => {
 	pointer = pointer.normalized;
 	thumb = thumb.normalized;
 	toElbow = toElbow.normalized;
@@ -40,39 +40,55 @@ const getWristInfo = (position, pointer, thumb, toElbow, left) => {
 	]);
 	
 	return {
-		transform,
-		position,
-		pointer,
-		thumb,
-		palm,
+		transform, position, pointer, thumb, palm,
 		toElbow: Matrix3.normal(transform).times(toElbow.normalized),
 		left
 	};
 };
 
-const getSimpleWristInfo = ({ pointer, position, roll, toElbow }, left) => {
+const getSimpleWristInfo = (simple, left) => getWristInfo(
+	fromSimpleWrist(simple, left), left
+);
+
+const fromSimpleWrist = ({ pointer, position, roll, toElbow }, left) => {
 	if (left) roll = Math.PI - roll;
 	
 	pointer = pointer.normalized;
-	const thumb = Vector3.up.cross(pointer).normalized.rotate(
-		pointer.normalized.times(roll)
-	);
 
-	return getWristInfo(
-		position, pointer, thumb,
-		toElbow, left
-	);
+	const unrolledThumb = Vector3.up.cross(pointer).normalized;
+	const thumb = unrolledThumb.rotated(pointer.times(roll));
+
+	return { position, pointer, thumb, toElbow };
+};
+
+const toSimpleWrist = ({ position, pointer, thumb, toElbow }, left) => {	
+	const unrolledThumb = fromSimpleWrist({
+		pointer, position, roll: 0
+	}).thumb;
+	
+	let roll = unrolledThumb.angleTo(thumb, pointer).dot(pointer.normalized);
+
+	if (left) roll = Math.PI - roll;
+
+	return { position, pointer, roll, toElbow };
 };
 
 const rotateWrist = (wrist, angle) => {
 	const transform = Matrix4.rotation(angle).under(Matrix4.translation(
 		getWristPosition(wrist)
 	));
-	const normal = new Matrix4(Matrix3.normal(transform));
+	const normal = Matrix3.normal(transform);
+	
+	const fullWrist = fromSimpleWrist(wrist, false);
+
 	return {
 		...wrist,
-		pointer: normal.times(wrist.pointer),
-		position: transform.times(wrist.position)
+		...toSimpleWrist({
+			position: transform.times(fullWrist.position),
+			pointer: normal.times(fullWrist.pointer),
+			thumb: normal.times(fullWrist.thumb),
+			toElbow: fullWrist.toElbow
+		}, false)
 	};
 };
 

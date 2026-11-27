@@ -46,15 +46,21 @@ class Sign {
 		this.duration = getSequenceDuration(this.left);
 	}
 	get start() {
-		return new Sign(
-			this.left.slice(0, 1),
-			this.right.slice(0, 1)
-		);
+		return this.slice(0, 1);
 	}
 	get end() {
+		return this.slice(-1);
+	}
+	get head() {
+		return this.slice(0, -1);
+	}
+	get tail() {
+		return this.slice(1);
+	}
+	slice(a, b) {
 		return new Sign(
-			this.left.slice(-1),
-			this.right.slice(-1)
+			this.left.slice(a, b),
+			this.right.slice(a, b)
 		);
 	}
 	get rightHand() {
@@ -122,6 +128,12 @@ class Sign {
 	forRight(fn) {
 		return Sign.of(this.leftHand, fn(this.rightHand));
 	}
+	toLeft(fn) {
+		return this.to(sign => sign.forLeft(fn));
+	}
+	toRight(fn) {
+		return this.to(sign => sign.forRight(fn));
+	}
 	getHandTiming(hand) {
 		return Sign.createTiming(...getSequenceTiming(this[hand]));
 	}
@@ -182,14 +194,20 @@ class Sign {
 	withHandShape(left, right = left) {
 		return this.with({ hand: left }, { hand: right });
 	}
-	roll(roll) {
-		return this.map(frame => addRoll(frame, roll));
+	rotateAngle(addAngle, angle, keepArm = true) {
+		return this.map(frame => ({
+			...addAngle(frame, angle),
+			...(keepArm ? {} : { toElbow: frame.toElbow })
+		}));
 	}
-	yaw(yaw) {
-		return this.map(frame => addYaw(frame, yaw));
+	roll(roll, keepArm) {
+		return this.rotateAngle(addRoll, roll, keepArm);
 	}
-	pitch(pitch) {
-		return this.map(frame => addPitch(frame, pitch));
+	yaw(yaw, keepArm) {
+		return this.rotateAngle(addYaw, yaw, keepArm);
+	}
+	pitch(pitch, keepArm) {
+		return this.rotateAngle(addPitch, pitch, keepArm);
 	}
 	then(sign) {
 		return Sign.sequence([this, sign]);
@@ -279,8 +297,12 @@ class Sign {
 		return this.move(Vector3.z(z));
 	}
 	draw(time) {
-		const left = samplePose(this.left, time);
-		const right = samplePose(this.right, time);
+		const sample = (hand, left) => samplePose(hand, time, pose => ({
+			...pose,
+			wrist: fromSimpleWrist(pose, false)
+		}));
+		const left = sample(this.left, false);
+		const right = sample(this.right, false);
 
 		if (left && right)
 			drawBody(left, right);
@@ -398,7 +420,7 @@ const signs = { __proto__: null };
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);
 const GROW_TIMING = Sign.createTiming(0.1, 0.6, 0.3);
 const SWING_TIMING = Sign.createArcTiming(0.3, 0.2, 0.5);
-const BOUNCE_TIMING = Sign.createTiming(0.3, 0.2, 0.5);
+const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
 const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
 const SWEEP_TIMING = Sign.createArcTiming(0.3, 0.4, 0.3);
@@ -954,13 +976,24 @@ signs.Can = Sign.of(
 		pointer: new Vector3(-0.7, 0.2, 1),
 		position: FRONT,
 		toElbow: bent(-0.5, 0.4)
-	}).swap
-		.to(sign => sign.pitch(-1.3))
-		.raise(PALM_HEIGHT),
+	}).swap.raise(PALM_HEIGHT),
 	Sign.simple({
 		hand: HandPosition.FIST,
 		pointer: new Vector3(-1, 0, 0.7),
 		position: FRONT,
 		roll: Math.PI / 2
-	}).for(0.5)
-);
+	})
+).toLeft(sign => sign.pitch(-1.3));
+
+{ // [Cause] signs
+
+	signs.Cause = signs.Same
+		.with({ toElbow: bent(1, -1) })
+		.unturn
+		.yaw(-1.5)
+		.closer(HAND_LENGTH)
+		.raise(PALM_HEIGHT)
+		.toLeft(sign => sign.pitch(0.4))
+		.toRight(sign => sign.pitch(-0.4));
+
+}

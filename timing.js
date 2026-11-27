@@ -19,12 +19,12 @@ const lerp = (a, b, t) => {
 	return t > 0.5 ? b : a;
 };
 
-const samplePose = (keyframes, time) => {
+const samplePose = (keyframes, time, handle = x => x) => {
 	let totalTime = keyframes[0].in;
 	for (let i = 0; i < keyframes.length; i++) {
 		const curr = keyframes[i];
 		const next = keyframes[i + 1];
-		if (!next || time < curr.in) return curr;
+		if (!next || time < curr.in) return handle(curr);
 
 		const duration = curr.out + next.in;
 		const t = (time - totalTime) / duration;
@@ -40,7 +40,7 @@ const samplePose = (keyframes, time) => {
 			t
 		);
 
-		return lerp(curr, next, easedT);
+		return lerp(handle(curr), handle(next), easedT);
 	}
 
 	return null;

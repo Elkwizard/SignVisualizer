@@ -110,13 +110,13 @@ const drawBody = (leftArm, rightArm) => {
 
 	const drawArm = (pose, left) => {
 		const localize = left ? reflect : Matrix4.identity();
-		const local = transformWrist(pose, localize);
-		const wrist = getSimpleWristInfo(local, left);
+		const local = transformWrist(toSimpleWrist(pose.wrist), localize);
+		const wristInfo = getSimpleWristInfo(local, left);
 
 		renderer.save();
-		arm(localize.times(SHOULDER), wrist);
-		renderer.drawThrough(wrist.transform, () => {
-			generalHand(local.hand, left);
+		arm(localize.times(SHOULDER), wristInfo);
+		renderer.drawThrough(wristInfo.transform, () => {
+			generalHand(pose.hand, left);
 		});
 		renderer.restore();
 	};
