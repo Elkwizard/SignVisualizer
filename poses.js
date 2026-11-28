@@ -104,13 +104,36 @@ const drawBody = (leftArm, rightArm) => {
 	renderer.draw(TORSO_COLOR).prism(torso);
 
 	renderer.draw(HEAD_COLOR).sphere(HEAD);
-
-	for (const point of toDebug)
-		renderer.draw(Color.BLUE).sphere(point, 1);
+	
+	const arrow = (a, b, color) => renderer.stroke(color, 0.5).arrow(a, a.plus(b.normalized.times(10)));
+	for (const point of toDebug) {
+		if (Array.isArray(point)) {
+			const [a, b] = point;
+			if (a.pointer) {
+				// const wrist = {
+				// 	position: a.position,
+				// 	pointer: getPointerFacing(a),
+				// 	thumb: getThumbFacing(a),
+				// 	palm: getPalmFacing(a).inverse
+				// };
+				const wrist = getSimpleWristInfo(a, b);
+				renderer.save();
+				const handle = b ? x => reflect.times(x) : x => x;
+				arrow(handle(wrist.position), handle(wrist.pointer), Color.RED);
+				arrow(handle(wrist.position), handle(wrist.thumb), Color.LIME);
+				arrow(handle(wrist.position), handle(wrist.palm.inverse), Color.BLUE);
+				renderer.restore();
+			} else {
+				arrow(a, b, Color.BLUE);
+			}
+		} else {
+			renderer.draw(Color.BLUE).sphere(point, 1);
+		}
+	}
 
 	const drawArm = (pose, left) => {
 		const localize = left ? reflect : Matrix4.identity();
-		const local = transformWrist(toSimpleWrist(pose.wrist), localize);
+		const local = transformWrist(pose, localize);
 		const wristInfo = getSimpleWristInfo(local, left);
 
 		renderer.save();

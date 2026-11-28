@@ -76,7 +76,7 @@ class Sign {
 		return new Sign(this.right, this.left);
 	}
 	get rollOver() {
-		return this.mapLeft(frame => addRoll(frame, Math.PI));
+		return this.forLeft(sign => sign.turnOver);
 	}
 	get backward() {
 		const reverse = hand => this.getHandTiming(hand)(
@@ -91,7 +91,7 @@ class Sign {
 		return this.transformedAt(
 			Matrix4.scale(new Vector3(1, -1, 1)),
 			this.center
-		).map(frame => addRoll(frame, Math.PI));
+		).turnOver;
 	}
 	get upsideDownMotion() {
 		return this.withMotion(this.upsideDown);
@@ -111,19 +111,25 @@ class Sign {
 		return "right";
 	}
 	get center() {
-		const getPositions = hand => hand
-			.filter(frame => !frame.delay)
-			.map(frame => frame.position);
-		return Vector3.avg([
-			...getPositions(this.left).map(pos => reflect.times(pos)),
-			...getPositions(this.right)
-		]);
+		return this.getAverage(frame => frame.position);
+	}
+	get facing() {
+		return this.getAverage(frame => frame.pointer.normalized).normalized;
 	}
 	get toRightHand() {
 		return this.rightHand.center.minus(this.leftHand.center);
 	}
 	get timing() {
 		return this.getHandTiming(this.hand);
+	}
+	getAverage(extract) {
+		const getValues = hand => hand
+			.filter(frame => !frame.delay)
+			.map(extract);
+		return Vector3.avg([
+			...getValues(this.left).map(pos => reflect.times(pos)),
+			...getValues(this.right)
+		]);
 	}
 	forLeft(fn) {
 		return this.forBoth(fn, x => x);
@@ -166,6 +172,7 @@ class Sign {
 	}
 	withFrames(framesRight, framesLeft = framesRight) {
 		const combine = (curr, rest) => {
+			rest = Sign.asFrames(rest);
 			if (curr.length < rest.length)
 				curr = rest.map(() => curr[0]);
 
@@ -207,6 +214,8 @@ class Sign {
 		return this.map(x => x, fn);
 	}
 	with(left, right = left) {
+		left = Sign.asFrame(left);
+		left = Sign.asFrame(right);
 		return this.map(
 			frame => ({ ...frame, ...left }),
 			frame => ({ ...frame, ...right })
@@ -215,20 +224,19 @@ class Sign {
 	withHandShape(left, right = left) {
 		return this.with({ hand: left }, { hand: right });
 	}
-	rotateAngle(addAngle, angle, keepArm = true) {
+	rotateAngle(addAngle, angle, atWrist = true) {
 		return this.map(frame => ({
-			...addAngle(frame, angle),
-			...(keepArm ? {} : { toElbow: frame.toElbow })
+			...addAngle(frame, angle, atWrist)
 		}));
 	}
-	roll(roll, keepArm) {
-		return this.rotateAngle(addRoll, roll, keepArm);
+	roll(roll, atWrist) {
+		return this.rotateAngle(addRoll, roll, atWrist);
 	}
-	yaw(yaw, keepArm) {
-		return this.rotateAngle(addYaw, yaw, keepArm);
+	yaw(yaw, atWrist) {
+		return this.rotateAngle(addYaw, yaw, atWrist);
 	}
-	pitch(pitch, keepArm) {
-		return this.rotateAngle(addPitch, pitch, keepArm);
+	pitch(pitch, atWrist) {
+		return this.rotateAngle(addPitch, pitch, atWrist);
 	}
 	then(sign) {
 		return Sign.sequence([this, sign]);
@@ -250,29 +258,25 @@ class Sign {
 		return this.map(frame => scaleFrameDuration(frame, factor));
 	}
 	transformed(matrixRight, matrixLeft = matrixRight) {
-		matrixLeft = Matrix4.mul([
-			reflect, matrixLeft, reflect
-		]);
+		matrixLeft = matrixLeft.under(reflect);
 		return this.map(
 			pose => transformWrist(pose, matrixLeft),
 			pose => transformWrist(pose, matrixRight)
 		);
 	}
-	transformedAt(matrix, point = FRONT) {
-		return this.transformed(Matrix4.mul([
-			Matrix4.translation(point),
-			matrix,
-			Matrix4.translation(point.inverse)
-		]));
+	transformedAt(matrix, point = this.center) {
+		return this.transformed(matrix.under(Matrix4.translation(point)));
 	}
 	spun(angle, point, axis = "z") {
+		if (typeof angle === "number") angle = Vector3[axis](angle);
 		return this.transformedAt(
-			Matrix4.rotation(Vector3[axis](angle)),
+			Matrix4.rotation(angle),
 			point
 		);
 	}
-	move(displacement) {
-		return this.transformed(Matrix4.translation(displacement));
+	move(displacement, local = false) {
+		const move = Matrix4.translation(displacement);
+		return this.transformed(move, local ? move.under(reflect) : move);
 	}
 	at(position) {
 		return this.move(position.minus(this.center));
@@ -364,8 +368,8 @@ class Sign {
 			in: frame.in ?? global.in ?? 0.5,
 			out: frame.out ?? global.out ?? 0.5,
 			ease: frame.ease ?? global.ease ?? Interpolation.smooth,
-			position: frame.position ?? global.position,
-			pointer: frame.pointer ?? global.pointer,
+			position: frame.position ?? global.position ?? Vector3.zero,
+			pointer: frame.pointer ?? global.pointer ?? Vector3.forward,
 			roll: frame.roll ?? global.roll ?? 0,
 			toElbow: frame.toElbow ?? global.toElbow ?? Vector3.left,
 			hand: frame.hand ?? global.hand ?? HandPosition.FLAT,
@@ -373,8 +377,8 @@ class Sign {
 		});
 
 		const result = new Sign(
-			keyframesLeft.map(frameOf),
-			keyframesRight.map(frameOf)
+			Sign.asFrames(keyframesLeft).map(frameOf),
+			Sign.asFrames(keyframesRight).map(frameOf)
 		);
 
 		if (flipLeft)
@@ -411,10 +415,13 @@ class Sign {
 			HELD_UP
 		);
 	}
-	static asFrames(frames) {
-		return frames.map(frame => frame instanceof Vector3 ? {
+	static asFrame(frame) {
+		return frame instanceof Vector3 ? {
 			position: frame
-		} : frame);
+		} : frame;
+	}
+	static asFrames(frames) {
+		return frames.map(Sign.asFrame);
 	}
 	static createTiming(...durations) {
 		return (...frames) => {
@@ -435,6 +442,9 @@ class Sign {
 	}
 	static untimed(...frames) {
 		return Sign.asFrames(frames);
+	}
+	static evenTiming(...frames) {
+		return Sign.createTiming(1, ...frames.map(() => 1))(...frames);
 	}
 }
 
@@ -1050,5 +1060,57 @@ signs.Can = Sign.of(
 			)).withTiming(PUSHED_TIMING))
 		);
 
-	signs.Reason = signs.Because.upsideDownMotion;
+	signs.Reason = signs.Because.upsideDownMotion.swap;
 }
+
+{ // [Time] signs
+	signs.Now = signs.Thing
+		.withHandShape(HandPosition.FLAT)
+		.swap
+		.forLeft(sign => sign.turn.raise(HAND_LENGTH - KNUCKLE_WIDTH * 2))
+		.toLeft(sign => sign.lower(HAND_LENGTH))
+		.withTiming(SWING_TIMING);
+
+	const time = t => Vector3.lerp(signs.Now.leftHand.end.center, REST_ELBOW, -t);
+
+	signs.Before = signs.Now
+		.forLeft(sign => sign.withFrames([
+			time(0.3),
+			time(-1)
+		]));
+		
+	signs.After = signs.Now
+		.forLeft(sign => sign.withFrames([
+			time(-0.3),
+			time(1)
+		]));
+
+	signs.Time = signs.Now
+		.forLeft(sign => sign.withFrames([
+			time(-0.1),
+			time(0.1)
+		]))
+		.times(2)
+		.withTiming(Sign.evenTiming)
+		.for(1);
+
+	signs.Yet = signs.Now
+		.spun(
+			signs.Now.rightHand.end.facing.times(-Math.PI / 2),
+			signs.Now.rightHand.end.center
+		)
+		.away(HAND_LENGTH)
+		.forLeft(sign => sign
+			.yaw(Math.PI / 2)
+			.inward(HAND_LENGTH - KNUCKLE_WIDTH)
+			.raise(KNUCKLE_WIDTH * 2)
+		);
+}
+
+// signs.Tense = signs.Small.end
+// 	.to(sign => sign
+// 		.with({ pointer: Vector3.forward })
+// 		.withDistance(PALM_THICKNESS)
+// 	)
+// 	.yaw(-Math.PI / 4)
+// 	.withTiming(SWING_TIMING);

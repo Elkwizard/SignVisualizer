@@ -15,7 +15,7 @@ const arm = (shoulder, wrist) => {
 
 	const trueWrist = getWristPosition(wrist);
 	const optimalElbow = trueWrist.plus(wrist.toElbow.times(FORE_ARM_LENGTH));
-	renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(trueWrist, optimalElbow);
+	// renderer.stroke(FORE_ARM_COLOR, FORE_ARM_WIDTH).line(trueWrist, optimalElbow);
 	// renderer.stroke(UPPER_ARM_COLOR, UPPER_ARM_WIDTH).line(optimalElbow, shoulder);
 	return;
 
