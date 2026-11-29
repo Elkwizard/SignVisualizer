@@ -134,7 +134,7 @@ class SignAspects {
 		(sign, end) => sign.arcTo(away, size)(end)
 	);
 	static ARC_FROM = (away, size) => new Aspect(
-		"ArcTo",
+		"ArcFrom",
 		sign => sign.start,
 		(sign, start) => start.arcTo(away, size)(sign)
 	);
