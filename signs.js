@@ -53,6 +53,13 @@ class Aspect {
 			return join(a, b);
 		};
 	}
+	mapJoin(fn) {
+		return this.compose(new Aspect(
+			`map<${fn}>`,
+			whole => whole,
+			(_, part) => fn(part)
+		));
+	}
 	lift(fn) {
 		return whole => this.join(whole, fn(this.split(whole)));
 	}
@@ -136,16 +143,18 @@ class SignAspects {
 	static ALL = Aspect.involution("All", sign => sign);
 	static IF = condition => condition ? SignAspects.ALL : SignAspects.NONE;
 	
-	static THEN = new Aspect(
-		"Then",
+	static PURE_THEN = new Aspect(
+		"PureThen",
 		sign => sign.end,
-		(sign, after) => Sign.composite(sign, after)
+		(sign, after) => Sign.sequence([sign, after])
 	);
-	static AFTER = new Aspect(
-		"After",
+	static PURE_AFTER = new Aspect(
+		"PureAfter",
 		sign => sign.start,
-		(sign, before) => Sign.composite(before, sign)
+		(sign, before) => Sign.sequence([before, sign])
 	);
+	static THEN = SignAspects.PURE_THEN.mapJoin(sign => sign.for(1));
+	static AFTER = SignAspects.PURE_AFTER.mapJoin(sign => sign.for(1));
 
 	static {
 		for (const [name, aspect] of Object.entries(SignAspects)) {
@@ -1450,3 +1459,38 @@ signs.Store = n => signs.Number(n)
 	);
 
 signs.Load = n => signs.Store(n).backward;
+
+signs.Guess = signs.Same
+	.turnOver.across
+	.Then.as(signs.No.both)
+	.withHandShape(HandPosition.FLAT)
+	.withTiming(SWING_TIMING);
+
+signs.Day = signs.Now
+	.Left.is.withHandShape(HandPosition.FIST)
+	.Right.is.yaw(-0.8, false)
+	.at(BIG_CIRCLE.at(0.5))
+	.Then.Left.ArcTo(Vector3.up, Math.PI).is.across;
+
+signs.Night = signs.Day
+	.upsideDown
+	.Right.is.roll(2.5)
+	.Left.is.lower(KNUCKLE_WIDTH)
+	.lower(BIG_CIRCLE.radius);
+
+signs.Week = signs.Many
+	.at(signs.Day.start.center)
+	.Then.as(signs.Day);
+
+signs.Month = signs.Many
+	.at(signs.Night.start.center)
+	.Then.as(signs.Night);
+
+signs.Year = signs.Week
+	.Then.as(signs.Month.swap)
+	.for(2);
+
+signs.Minute = signs.Small
+	.PureThen.as(signs.But)
+	.PureThen.as(signs.Day)
+	.for(1.5);

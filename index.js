@@ -77,6 +77,11 @@ const debugSign = sign => {
 			.map(frame => frame.position)
 			.map(pos => left ? reflect.times(pos) : pos);
 
+		if (!arc.length) return;
+
+		if (arc[0].equals(arc.at(-1)))
+			arc.pop();
+
 		renderer.stroke(color, 0.5).connector(arc);
 		
 		if (arc.length >= 2)
