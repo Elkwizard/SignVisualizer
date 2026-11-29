@@ -13,62 +13,29 @@ const circles = [
 	[NEAR_CIRCLE, Color.MAGENTA]
 ];
 
-// let wristRoll = new Animatable(0, 50);
-
 // const sign = Sign.sequence(
 // 	"the same thing".split(" ").map(word => signs[word.capitalize()])
 // );
 
-// const sign = Object.values(signs).at(-1);
-// const sign = Sign.sequence([signs.Do, signs.Do, signs.Do, signs.Do]);
-// const sign = Sign.sequence(Random.shuffle(Object.values(signs)).reverse());
-// const sign = signs.Or;//Sign.sequence(Object.values(signs).map(x => x.times(3)).reverse());
-const sign = Object.values(signs).at(-1).times(10);
-// const sign = signs.Big.times(10);
-// const sign = Sign.sequence([
-// signs.Big,
-// signs.Small,
-// signs.More,
-// signs.Less,
-// signs.Sweep,
-// signs.Other,
-// signs.Same,
-// signs.The
-// ]);
-// const sign = Sign.sequence([signs.This, signs.That, signs.The, signs.Other, signs.Thing]).times(10);
-// const sign = Sign.sequence([signs.Many, signs.Few]);
-// const sign = Sign.sequence(Object.values(signs).slice(-4).reverse());
-// const sign = signs.Many;
-// const sign = signs.Do.then(signs.Feel).then(signs.Do).times(10);
-// const sign = Sign.sequence([
-// signs.Love.for(0.4)
-// signs.More,
-// signs.Even,
-// signs.Less,
-// signs.Have,
-// signs.Even,
-// signs.Odd,
-// // signs.Sense,
-// signs.Big,
-// signs.Small
-// ]);
+const allSigns = Object.entries(signs).map(([name, sign]) => {
+	if (typeof sign === "function")
+		sign = Sign.sequence(Array.dim(12).map((_, i) => sign(i + 1)));
 
-const renderedSign = Sign.sequence(
-	[
-		signs.empty,
+	return {
+		name,
 		sign,
-		signs.empty
-	]
-);
-
-const allSigns = Object.entries(signs).map(([name, sign]) => ({
-	name,
-	sign: Sign.sequence([
-		signs.empty, sign, signs.empty
-	])
-}));
+		renderedSign: Sign.sequence([
+			signs.empty, sign, signs.empty
+		])
+	};
+});
 const cellSize = Math.sqrt((width * height) / allSigns.length) * 0.9;
 const signPlane = new Plane(Vector3.forward, 0);
+
+const sign = allSigns.at(-1).sign.times(10);
+const renderedSign = Sign.sequence([
+	signs.empty, sign, signs.empty
+]);
 
 const screenToWorld = screen => {
 	const rayDirection = scene.camera.lens.getViewDirection(screen);
@@ -109,11 +76,11 @@ intervals.continuous(time => {
 		renderer.light(Color.GRAY).ambient();
 		renderer.light(Color.GRAY).directional(new Vector3(-0.3, 1, -0.5).normalized);
 
-		time *= 0.01;
+		const time = performance.now() / 1000 * 60 * 0.01;
 
 		renderedSign.draw(time % renderedSign.duration);
 
-		for (const { name, sign, dimension, position, screen: { x, y } } of allSigns) {
+		for (const { name, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
 			ui.draw(Color.BLACK).text(Font.Arial20, name, x + 4, y + 4);
 			ui.stroke(Color.BLACK).rect(x, y, cellSize, cellSize);
 
@@ -123,7 +90,7 @@ intervals.continuous(time => {
 			const angle = Math.sin(time) * 0.5;
 			renderer.rotate(Vector3.y(angle));
 
-			sign.draw(time % sign.duration);
+			renderedSign.draw(time % renderedSign.duration);
 
 			renderer.restore();
 		}

@@ -131,14 +131,16 @@ class SignAspects {
 	static ARC_TO = (away, size) => new Aspect(
 		"ArcTo",
 		sign => sign.end,
-		(sign, end) => sign.arcTo(away, size)(end)
+		(sign, end) => Sign.arc(sign, end, away, size)
 	);
 	static ARC_FROM = (away, size) => new Aspect(
 		"ArcFrom",
 		sign => sign.start,
-		(sign, start) => start.arcTo(away, size)(sign)
+		(sign, start) => Sign.arc(start, sign, away, size)
 	);
+	static NONE = SignAspects.RIGHT.compose(SignAspects.LEFT);
 	static ALL = Aspect.involution("All", sign => sign);
+	static IF = condition => condition ? SignAspects.ALL : SignAspects.NONE;
 	
 	static THEN = new Aspect(
 		"Then",
@@ -234,6 +236,12 @@ class Sign extends SignAspects {
 	}
 	get unturn() {
 		return this.roll(-Math.PI / 2);
+	}
+	get across() {
+		return Sign.of(
+			this.Left.is.at(this.left.swap.center),
+			this.Right.is.at(this.right.swap.center)
+		);
 	}
 	get hand() {
 		if (this.leftFrames.length > this.rightFrames.length)
@@ -408,17 +416,6 @@ class Sign extends SignAspects {
 			sign.center
 		);
 	}
-	arcTo(away, size) {
-		const frameArc = (start, end, away, size) => arc(
-			start.position, end.position, away, size,
-			({ t }) => lerp(start, end, t)
-		);
-
-		return end => new Sign(
-			frameArc(this.leftFrames.at(-1), end.leftFrames[0], away, size),
-			frameArc(this.rightFrames.at(-1), end.rightFrames[0], away, size)
-		);
-	}
 	move(displacement, local = false) {
 		const move = Matrix4.translation(displacement);
 		return this.transformed(move, local ? move.under(reflect) : move);
@@ -532,6 +529,17 @@ class Sign extends SignAspects {
 			pointer: new Vector3(0, -1, 0.1),
 			roll, hand
 		});
+	}
+	static arc(start, end, away, size) {
+		const frameArc = (start, end, away, size) => arc(
+			start.position, end.position, away, size,
+			({ t }) => lerp(start, end, t)
+		);
+
+		return new Sign(
+			frameArc(start.leftFrames.at(-1), end.leftFrames[0], away, size),
+			frameArc(start.rightFrames.at(-1), end.rightFrames[0], away, size)
+		);
 	}
 	static asFrame(frame) {
 		return frame instanceof Vector3 ? {
@@ -970,6 +978,14 @@ signs.Who = Sign.keyframed(
 	GESTURE_TIMING(FRONT_OF_FACE)
 );
 
+signs.Which = signs.Who
+	.withHandShape(HandPosition.ONE)
+	.lower(PALM_HEIGHT + KNUCKLE_WIDTH * 2)
+	.pitch(0.2)
+	.Then.is.pitch(0.2)
+	.times(2)
+	.withTiming(Sign.evenTiming);
+
 signs.A = signs.Who
 	.turnOver
 	.withHandShape(HandPosition.FIST)
@@ -1013,6 +1029,7 @@ signs.Take = Sign.simple({
 	toElbow: bent(0.2, 0.4),
 	hand: HandPosition.CLAW
 })
+	.swap
 	.Then(sign => sign
 		.away(-FORE_ARM_LENGTH)
 		.yaw(-0.4, false)
@@ -1214,6 +1231,16 @@ signs.Can = Sign.of(
 		.Left.End.is.thumbward(PALM_HEIGHT)
 		.Then.Left.is.thumbward(-HAND_LENGTH)
 		.withTiming(DOUBLE_STRIKE_TIMING);
+
+	
+	signs.Ever = signs.Now
+		.end
+		.Left(sign => sign
+			.roll(1.8)
+			.yaw(-0.4)
+		)
+		.Then.Left.is.thumbward(HAND_LENGTH)
+		.withTiming(SWING_TIMING);
 }
 
 signs.Tense = signs.Small.end
@@ -1293,10 +1320,123 @@ signs.Would = signs.Not
 	.withTiming(SWING_TIMING);
 
 signs.At = signs.Thing
+	.Right.is.withHandShape(HandPosition.FLAT)
 	.Left(sign => sign
 		.withHandShape(HandPosition.ONE)
 		.pitch(Math.PI / 2)
 		.raise(PALM_HEIGHT + KNUCKLE_WIDTH * 3)
 		.palmward(-KNUCKLE_WIDTH * 2)
+	);
+
+signs.Up = signs.Who
+	.turnOver
+	.withHandShape(HandPosition.DOUBLE_POINT)
+	.away(HAND_LENGTH);
+
+signs.Right = signs.Up
+	.turnOver
+	.yaw(Math.PI / 2);
+
+signs.Left = signs.Right.swap;
+
+signs.Down = signs.Up
+	.swap.upsideDown.turnOver
+	.lower(UPPER_ARM_LENGTH);
+
+signs.True = signs.Up
+	.turn
+	.withHandShape(HandPosition.FLAT)
+	.both
+	.Left.is.pitch(Math.PI / 2, false)
+	.Right.is.lower(PALM_HEIGHT);
+
+signs.Real = signs.With
+	.unturn
+	.away(PALM_HEIGHT)
+	.Right.is.start
+	.Left.ArcTo(Vector3.backward, 1.8 * Math.PI).is.lower(PALM_HEIGHT)
+	.withTiming(Sign.evenTiming);
+
+signs.So = signs.With
+	.end
+	.withHandShape(HandPosition.CONE)
+	.pitch(0.7)
+	.roll(-0.5)
+	.further(HAND_LENGTH)
+	.Then.Right.is.across
+	.both
+	.Left.End.is.turn
+	.Left.Start.is.raise(KNUCKLE_WIDTH * 2)
+	.Right.is.raise(PALM_HEIGHT);
+
+signs.Place = Sign.simple({
+	position: NEAR_CIRCLE.at(-0.6),
+	pointer: new Vector3(-0.3, 0.5, 1)
+})
+	.lower(TORSO_HEIGHT / 2)
+	.outward(PALM_HEIGHT)
+	.ArcTo(Vector3.forward, 2)(sign => sign.across.yaw(0.5))
+	.withTiming(SWEEP_TIMING);
+
+signs.But = signs.Place
+	.at(FRONT)
+	.start
+	.withHandShape(HandPosition.CUP)
+	.away(HAND_LENGTH)
+	.ArcTo(Vector3.up, 2)(sign => sign.across.turnOver)
+	.withTiming(PUSHED_TIMING);
+
+
+signs.Number = (n, both = false) => {
+	if (n <= 5)
+		return Sign.heldUp([
+			HandPosition.ONE,
+			HandPosition.TWO,	
+			HandPosition.THREE,	
+			HandPosition.FOUR,	
+			HandPosition.FIVE
+		][n - 1])
+			.If(both)(sign => sign
+				.both
+				.Left.is.withHandShape(HandPosition.FIST)
+			)
+			.If(n > 2).Right.is.turnOver
+
+	if (n <= 10)
+		return signs.Number(5)
+			.Left.as(signs.Number(n - 5).swap)
+			.If(n === 10).is.turnOver;
+
+	return signs.Number(10)
+		.After.is.withHandShape(HandPosition.FIST)
+		.Then.as(signs.Number(n - 10, true));
+};
+
+signs.Ordinal = n => signs.Number(n)
+	.Then(sign => sign
+		.lower(HAND_LENGTH)
+		.with({ in: 0 })
+	);
+
+signs.Occurrences = n => signs.Number(n)
+	.with({ roll: 0 })
+	.Then(sign => sign
+		.Left.is.yaw(0.5)
+		.Right.is.yaw(-0.5)
+		.with({ in: 0 })
+	);
+
+signs.Store = n => signs.Number(n)
+	.swap
+	.with({ roll: 0 })
+	.End.ArcTo(Vector3.up, 0.4)(sign => sign
+		.pitch(0.9)
+		.outward(PALM_HEIGHT)
 	)
-	.Right.is.withHandShape(HandPosition.FLAT);
+	.End.ArcTo(Vector3.forward, 1)(sign => sign
+		.lower(HAND_LENGTH)
+		.pitch(2)
+	)
+	.withTiming(SWEEP_TIMING);
+
+signs.Load = n => signs.Store(n).backward;
