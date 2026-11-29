@@ -63,6 +63,9 @@ class Aspect {
 			(whole, part) => aspect.join(whole, this.join(aspect.split(whole), part))
 		);
 	}
+	static involution(name, split) {
+		return new Aspect(name, split, (_, portion) => split(portion));
+	}
 }
 
 const createConnectionAspect = (name, join) => {
@@ -109,12 +112,11 @@ class SignAspects {
 		sign => sign.slice(1),
 		(sign, tail) => Sign.sequence([sign.start, tail.for(sign.tail.duration)])
 	);
-	static SWAP = new Aspect(
+	static SWAP = Aspect.involution(
 		"Swap",
 		sign => new Sign(sign.rightFrames, sign.leftFrames),
-		(_, sign) => sign.swap
 	);
-	static BACKWARD = new Aspect(
+	static BACKWARD = Aspect.involution(
 		"Backward",
 		sign => {
 			const reverse = hand => sign.getHandTiming(hand)(
@@ -124,8 +126,7 @@ class SignAspects {
 				reverse("leftFrames"),
 				reverse("rightFrames")
 			);
-		},
-		(_, sign) => sign.backward
+		}
 	);
 	static ARC_TO = (away, size) => new Aspect(
 		"ArcTo",
@@ -137,7 +138,7 @@ class SignAspects {
 		sign => sign.start,
 		(sign, start) => start.arcTo(away, size)(sign)
 	);
-	static ALL = new Aspect("All", sign => sign, (_, sign) => sign);
+	static ALL = Aspect.involution("All", sign => sign);
 	
 	static THEN = new Aspect(
 		"Then",
