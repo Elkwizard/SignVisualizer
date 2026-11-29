@@ -66,20 +66,61 @@ class Aspect {
 }
 
 class SignAspects {
-	static LEFT = new Aspect("Left", sign => sign.left, (sign, hand) => Sign.of(hand, sign));
-	static RIGHT = new Aspect("Right", sign => sign.right, (sign, hand) => Sign.of(sign, hand));
-	static START = new Aspect("Start", sign => sign.start, (sign, start) => start.then(sign.tail));
-	static END = new Aspect("End", sign => sign.end, (sign, end) => sign.head.then(end));
+	static LEFT = new Aspect(
+		"Left",
+		sign => new Sign(sign.leftFrames, []),
+		(sign, hand) => Sign.of(hand, sign)
+	);
+	static RIGHT = new Aspect(
+		"Right",
+		sign => new Sign([], sign.rightFrames),
+		(sign, hand) => Sign.of(sign, hand)
+	);
+	static START = new Aspect(
+		"Start",
+		sign => sign.slice(0, 1),
+		(sign, start) => Sign.sequence([start.for(sign.start.duration), sign.tail])
+	);
+	static HEAD = new Aspect(
+		"Head",
+		sign => sign.slice(0, -1),
+		(sign, head) => Sign.sequence([head.for(sign.head.duration), sign.end])
+	);
+	static END = new Aspect(
+		"End",
+		sign => sign.slice(-1),
+		(sign, end) => Sign.sequence([sign.head, end.for(sign.end.duration)])
+	);
+	static Tail = new Aspect(
+		"Tail",
+		sign => sign.slice(1),
+		(sign, tail) => Sign.sequence([sign.start, tail.for(sign.tail.duration)])
+	);
 	static ALL = new Aspect("All", sign => sign, (_, sign) => sign);
 	
-	static THEN = new Aspect("Then", sign => sign.end, (sign, after) => Sign.composite(sign, after));
-	static AFTER = new Aspect("After", sign => sign.start, (sign, before) => Sign.composite(before, sign));
+	static THEN = new Aspect(
+		"Then",
+		sign => sign.end,
+		(sign, after) => Sign.composite(sign, after)
+	);
+	static AFTER = new Aspect(
+		"After",
+		sign => sign.start,
+		(sign, before) => Sign.composite(before, sign)
+	);
 
 	static {
 		for (const aspect of Object.values(SignAspects)) {
-			Object.defineProperty(SignAspects.prototype, aspect.name, {
-				get() {
-					return this.getAspect(aspect);
+			Object.defineProperties(SignAspects.prototype, {
+				[aspect.name]: {
+					get() {
+						return this.getAspect(aspect);
+					}
+				},
+				[aspect.name.toLowerCase()]: {
+					get() {
+						return this.getAspect(aspect).value;
+					}
 				}
 			});
 		}
@@ -125,32 +166,11 @@ class Sign extends SignAspects {
 		[this.leftFrames, this.rightFrames] = alignSequences(left, right);
 		this.duration = getSequenceDuration(this.leftFrames);
 	}
-	get start() {
-		return this.slice(0, 1);
-	}
-	get end() {
-		return this.slice(-1);
-	}
-	get head() {
-		return this.slice(0, -1);
-	}
-	get tail() {
-		return this.slice(1);
-	}
-	get right() {
-		return new Sign([], this.rightFrames);
-	}
-	get left() {
-		return new Sign(this.leftFrames, []);
-	}
 	get both() {
-		return new Sign(this.rightFrames);
+		return this.Left.as(this.right.swap);
 	}
 	get swap() {
 		return new Sign(this.rightFrames, this.leftFrames);
-	}
-	get rollOver() {
-		return this.forLeft(sign => sign.turnOver);
 	}
 	get backward() {
 		const reverse = hand => this.getHandTiming(hand)(
@@ -223,29 +243,6 @@ class Sign extends SignAspects {
 			...getValues(this.rightFrames)
 		]);
 	}
-	forLeft(fn) {
-		return this.forBoth(fn, x => x);
-	}
-	forRight(fn) {
-		return this.forBoth(x => x, fn);
-	}
-	forBoth(fnLeft, fnRight) {
-		return Sign.of(fnLeft(this.left), fnRight(this.right));
-	}
-	forStart(fn) {
-		const { start, tail } = this;
-		return fn(start).for(start.duration).then(tail);
-	}
-	forEnd(fn) {
-		const { head, end } = this;
-		return head.then(fn(end).for(end.duration));
-	}
-	toLeft(fn) {
-		return this.to(sign => sign.forLeft(fn));
-	}
-	toRight(fn) {
-		return this.to(sign => sign.forRight(fn));
-	}
 	getHandTiming(hand) {
 		return Sign.createTiming(...getSequenceTiming(this[hand]));
 	}
@@ -299,12 +296,6 @@ class Sign extends SignAspects {
 			map(this.rightFrames, fnRight)
 		);
 	}
-	mapLeft(fn) {
-		return this.map(fn, x => x);
-	}
-	mapRight(fn) {
-		return this.map(x => x, fn);
-	}
 	with(left, right = left) {
 		const combine = extra => frame => {
 			const toAdd = typeof extra === "function" ? extra(frame) : extra;
@@ -327,9 +318,6 @@ class Sign extends SignAspects {
 	pitch(pitch, atWrist) {
 		return this.rotateAngle(addPitch, pitch, atWrist);
 	}
-	then(sign) {
-		return Sign.sequence([this, sign]);
-	}
 	applyChanges(changes) {
 		const signs = [this];
 		for (const change of changes)
@@ -346,7 +334,7 @@ class Sign extends SignAspects {
 		return Sign.sequence(new Array(count).fill(this));
 	}
 	persist(time) {
-		return this.then(this.end.for(time));
+		return Sign.sequence([this, this.end.for(time)]);
 	}
 	for(duration) {
 		const factor = duration / this.duration;
@@ -660,7 +648,9 @@ signs.Need = Sign.keyframed(
 		pointer: new Vector3(1, -0.5, 0.2)
 	}),
 	true
-).rollOver.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
+)
+	.Left.is.turnOver
+	.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
 signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
 signs.Just = signs.Want.both
 	.withDistance(PALM_HEIGHT)
@@ -846,7 +836,9 @@ signs.Very = Sign.simple({
 }
 
 signs.Let = signs.More
-	.start.swap.rollOver.swap.yaw(-0.3)
+	.start
+	.Right.is.turnOver
+	.yaw(-0.3)
 	.withTiming(GESTURE_TIMING);
 
 signs.And = Sign.simple({
@@ -875,20 +867,22 @@ signs.Thing = Sign.simple({
 	pointer: new Vector3(-1, 0, 1),
 	toElbow: bent(0.3)
 })
-	.both.rollOver.swap
+	.both
+	.Right.is.turnOver
 	.pitch(-0.3)
 	.outward(KNUCKLE_WIDTH)
 	.withTiming(GESTURE_TIMING);
 
 signs.Many = signs.Thing
-	.rollOver.swap
+	.Left.is.turnOver
 	.withHandShape(HandPosition.FIST)
 	.closer(PALM_WIDTH / 2)
-	.Then(sign => sign.swap.both.withHandShape(HandPosition.FIVE))
+	.Then(sign => sign.both.withHandShape(HandPosition.FIVE))
 	.withTiming(SWING_TIMING);
 
-signs.Much = signs.Many.End.is.withHandShape(HandPosition.CUP);
-
+signs.Much = signs.Many
+	.End.is.withHandShape(HandPosition.CUP);
+	
 signs.Some = signs.Much.end.upsideDown.with({
 	pointer: new Vector3(-1, -0.3, 1)
 })
@@ -939,7 +933,9 @@ signs.What = signs.Why
 signs.Where = signs.Let.right
 	.at(onHead(new Vector3(0, -0.3, 1), 1.6));
 
-signs.Of = signs.Or.start.at(FRONT).rollOver.swap
+signs.Of = signs.Or.start.at(FRONT)
+	.Left.is.turnOver
+	.swap
 	.Then(sign => sign
 		.further(SHOULDER_WIDTH)
 		.wider(SHOULDER_WIDTH)
