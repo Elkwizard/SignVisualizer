@@ -32,10 +32,10 @@ const arc = (start, end, away, size, createFrame) => {
 
 		result.push({
 			ease: Interpolation.linear,
-			in: dt / 2,
-			out: dt / 2,
+			...createFrame({ out, along, t, position }),
 			position,
-			...createFrame({ out, along, t, position })
+			in: dt / 2,
+			out: dt / 2
 		});
 	}
 	return result;
@@ -65,6 +65,19 @@ class Aspect {
 	}
 }
 
+const createConnectionAspect = (name, join) => {
+	return new Aspect(
+		name,
+		sign => sign.end,
+		(sign, after) => join(sign, after)
+	);
+};
+
+const getDualConnectionAspect = (name, aspect) => new Aspect(
+	name,
+	sign => sign.start
+)
+
 class SignAspects {
 	static LEFT = new Aspect(
 		"Left",
@@ -91,10 +104,38 @@ class SignAspects {
 		sign => sign.slice(-1),
 		(sign, end) => Sign.sequence([sign.head, end.for(sign.end.duration)])
 	);
-	static Tail = new Aspect(
+	static TAIL = new Aspect(
 		"Tail",
 		sign => sign.slice(1),
 		(sign, tail) => Sign.sequence([sign.start, tail.for(sign.tail.duration)])
+	);
+	static SWAP = new Aspect(
+		"Swap",
+		sign => new Sign(sign.rightFrames, sign.leftFrames),
+		(_, sign) => sign.swap
+	);
+	static BACKWARD = new Aspect(
+		"Backward",
+		sign => {
+			const reverse = hand => sign.getHandTiming(hand)(
+				...sign[hand].toReversed()
+			);
+			return new Sign(
+				reverse("leftFrames"),
+				reverse("rightFrames")
+			);
+		},
+		(_, sign) => sign.backward
+	);
+	static ARC_TO = (away, size) => new Aspect(
+		"ArcTo",
+		sign => sign.end,
+		(sign, end) => sign.arcTo(away, size)(end)
+	);
+	static ARC_FROM = (away, size) => new Aspect(
+		"ArcTo",
+		sign => sign.start,
+		(sign, start) => start.arcTo(away, size)(sign)
 	);
 	static ALL = new Aspect("All", sign => sign, (_, sign) => sign);
 	
@@ -110,18 +151,24 @@ class SignAspects {
 	);
 
 	static {
-		for (const aspect of Object.values(SignAspects)) {
-			Object.defineProperties(SignAspects.prototype, {
-				[aspect.name]: {
-					get() {
-						return this.getAspect(aspect);
-					}
-				},
-				[aspect.name.toLowerCase()]: {
-					get() {
-						return this.getAspect(aspect).value;
-					}
+		for (const [name, aspect] of Object.entries(SignAspects)) {
+			const makeDescriptor = handle => ({
+				get() {
+					if (typeof aspect === "function")
+						return (...args) => handle(this.getAspect(aspect(...args)));
+					return handle(this.getAspect(aspect));
 				}
+			});
+
+			const camel = name
+				.toLowerCase()
+				.split("_")
+				.map((piece, i) => i ? piece.capitalize() : piece)
+				.join("");
+
+			Object.defineProperties(SignAspects.prototype, {
+				[camel.capitalize()]: makeDescriptor(actions => actions),
+				[camel]: makeDescriptor(actions => actions.value),
 			});
 		}
 	}
@@ -168,18 +215,6 @@ class Sign extends SignAspects {
 	}
 	get both() {
 		return this.Left.as(this.right.swap);
-	}
-	get swap() {
-		return new Sign(this.rightFrames, this.leftFrames);
-	}
-	get backward() {
-		const reverse = hand => this.getHandTiming(hand)(
-			...this[hand].toReversed()
-		);
-		return new Sign(
-			reverse("leftFrames"),
-			reverse("rightFrames")
-		);
 	}
 	get upsideDown() {
 		return this.transformedAt(
@@ -372,6 +407,17 @@ class Sign extends SignAspects {
 			sign.center
 		);
 	}
+	arcTo(away, size) {
+		const frameArc = (start, end, away, size) => arc(
+			start.position, end.position, away, size,
+			({ t }) => lerp(start, end, t)
+		);
+
+		return end => new Sign(
+			frameArc(this.leftFrames.at(-1), end.leftFrames[0], away, size),
+			frameArc(this.rightFrames.at(-1), end.rightFrames[0], away, size)
+		);
+	}
 	move(displacement, local = false) {
 		const move = Matrix4.translation(displacement);
 		return this.transformed(move, local ? move.under(reflect) : move);
@@ -523,16 +569,19 @@ class Sign extends SignAspects {
 const signs = { __proto__: null };
 
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);
+
 const GROW_TIMING = Sign.createTiming(0.1, 0.6, 0.3);
-const SWING_TIMING = Sign.createArcTiming(0.3, 0.2, 0.5);
-const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
 const SETTLE_TIMING = Sign.createTiming(0.2, 0.3, 0.5);
-const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
+const FOLLOW_THROUGH_TIMING = Sign.createTiming(0.3, 0.3, 0.4);
+
+const SWING_TIMING = Sign.createArcTiming(0.3, 0.2, 0.5);
 const SWEEP_TIMING = Sign.createArcTiming(0.3, 0.4, 0.3);
 const SOLID_SWEEP_TIMING = Sign.createArcTiming(0.2, 0.3, 0.5);
 const PUSHED_TIMING = Sign.createArcTiming(0.1, 0.4, 0.5);
-const FOLLOW_THROUGH_TIMING = Sign.createTiming(0.3, 0.3, 0.4);
+
 const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
+const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
+const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
 
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
@@ -778,6 +827,10 @@ signs.We = Sign.composite(
 		.withHandShape(HandPosition.FLAT)
 		.at(onHead(knowDir, 3))
 	).withTiming(BOUNCE_TIMING);
+
+	signs.Believe = signs.Know.start
+		.Then.as(signs.Love.end)
+		.withTiming(SETTLE_TIMING);
 }
 
 signs.Very = Sign.simple({
@@ -1095,7 +1148,8 @@ signs.Can = Sign.of(
 	signs.Now = signs.Thing
 		.withHandShape(HandPosition.FLAT)
 		.Left(sign => sign
-			.turn.lower(KNUCKLE_WIDTH * 2)
+			.turn
+			.lower(KNUCKLE_WIDTH * 2)
 			.After.is.raise(HAND_LENGTH)
 		)
 		.withTiming(SWING_TIMING);
@@ -1162,3 +1216,57 @@ signs.Tense = signs.Small.end
 	.yaw(-Math.PI / 4)
 	.Then.is.withDistance(PALM_THICKNESS)
 	.withTiming(SWING_TIMING);
+
+signs.With = signs.Same
+	.unturn
+	.withHandShape(HandPosition.FIST)
+	.Then(sign => sign
+		.closer(PALM_HEIGHT)
+		.away(HAND_LENGTH)
+	)
+	.withTiming(GROW_TIMING);
+
+signs.By = signs.With
+	.end
+	.withHandShape(HandPosition.FLAT)
+	.roll(0.3)
+	.After(sign => sign.unturn.further(HAND_LENGTH))
+	.withTiming(SWING_TIMING);
+
+signs.Make = signs.With
+	.Left.is.start
+	.Right.is.end
+	.closer(PALM_HEIGHT)
+	.After.Left(sign => sign
+		.Swap.is.at(HELD_UP)
+		.yaw(-0.4)
+	)
+	.withTiming(SWING_TIMING);
+
+signs.Fail = signs.Make
+	.Then.as(signs.Hope.end)
+	.withTiming(BOUNCE_TIMING);
+
+signs.Miss = signs.Make
+	.Left.End(sign => sign
+		.turn
+		.thumbward(-FORE_ARM_LENGTH)
+		.away(PALM_HEIGHT)
+	);
+
+signs.Design = signs.Make
+	.Right.End.as(signs.Think.end);
+
+signs.Negation = signs.By
+	.end
+	.at(FRONT)
+	.withDistance(KNUCKLE_WIDTH)
+	.roll(-0.4)
+	.Right.is.yaw(0.1)
+	.withHandShape(HandPosition.CLAW);
+
+signs.ReverseRoles = signs.More
+	.start
+	.withDistance(HAND_LENGTH)
+	.ArcTo(Vector3.right, 3).is.spun(Math.PI)
+	.withTiming(SWEEP_TIMING);
