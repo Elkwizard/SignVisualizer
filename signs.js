@@ -681,7 +681,7 @@ signs.Do = signs.Same
 signs.Not = signs.Same
 	.turnOver
 	.with({ pointer: new Vector3(-1, -1, 0.2) })
-	.outward(FORE_ARM_LENGTH + PALM_HEIGHT)
+	.outward(FORE_ARM_LENGTH)
 	.withTiming(GESTURE_TIMING);
 
 signs.Need = Sign.keyframed(
@@ -768,6 +768,10 @@ signs.Back = Sign.simple({
 		roll: Math.PI / 2,
 		toElbow: bent(-0.5)
 	});
+
+	signs.Wish = signs.Love
+		.Then.as(signs.Ask.end)
+		.withTiming(BOUNCE_TIMING);
 }
 
 signs.I = Sign.simple({
@@ -1271,3 +1275,28 @@ signs.ReverseRoles = signs.More
 	.withDistance(HAND_LENGTH)
 	.ArcTo(Vector3.right, 3).is.spun(Math.PI)
 	.withTiming(SWEEP_TIMING);
+
+signs.Should = Sign.simple({
+	position: onChest(-1, -1, 0),
+	pointer: new Vector3(-1, -1, -0.3),
+	hand: HandPosition.CUP
+})
+	.turn
+	.inward(KNUCKLE_WIDTH)
+	.withTiming(GESTURE_TIMING);
+
+signs.Would = signs.Not
+	.right
+	.withHandShape(HandPosition.FIST)
+	.away(-HAND_LENGTH)
+	.Then.is.pitch(0.4)
+	.withTiming(SWING_TIMING);
+
+signs.At = signs.Thing
+	.Left(sign => sign
+		.withHandShape(HandPosition.ONE)
+		.pitch(Math.PI / 2)
+		.raise(PALM_HEIGHT + KNUCKLE_WIDTH * 3)
+		.palmward(-KNUCKLE_WIDTH * 2)
+	)
+	.Right.is.withHandShape(HandPosition.FLAT);
