@@ -50,6 +50,10 @@ HandPosition.FLAT = completeHandShape({
 	thumbBend: 0,
 	thumbExtension: 0
 });
+HandPosition.TUCKED_THUMB = completeHandShape({
+	baseThumbBend: 1,
+	thumbExtension: 0
+});
 HandPosition.CURVE = completeHandShape({
 	splay: -0.3,
 	fingerBends: [0.6, 0.6, 0.6, 0.3],
@@ -124,8 +128,9 @@ HandPosition.MITTEN = completeHandShape({
 	splay: -0.2,
 	fingerBends: [0, 0, 0, 0],
 	baseFingerBends: [0, 0, 0, 0],
-	thumbBend: 0,
-	thumbExtension: 0.5,
+	thumbBend: 0.5,
+	baseThumbBend: 0,
+	thumbExtension: 0.4,
 	thumbAngle: -0.5
 });
 HandPosition.WEAK_POINT = completeHandShape({

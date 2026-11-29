@@ -124,7 +124,7 @@ const drawBody = (leftArm, rightArm) => {
 				arrow(handle(wrist.position), handle(wrist.palm.inverse), Color.BLUE);
 				renderer.restore();
 			} else {
-				arrow(a, b, Color.BLUE);
+				arrow(b, a, Color.BLUE);
 			}
 		} else {
 			renderer.draw(Color.BLUE).sphere(point, 1);

@@ -56,43 +56,78 @@ const scaleFrameDuration = (frame, factor) => {
 	};
 };
 
+const frameWithDuration = (frame, duration) => scaleFrameDuration(frame, duration / getFrameDuration(frame));
+
 const getSequenceDuration = keyframes => Number.sum(
 	keyframes.map(getFrameDuration)
 );
 
+const isJustDelay = keyframes => keyframes.every(frame => frame.delay);
 
-const extend = (keyframes, duration) => {
+const extendSequence = (keyframes, duration) => {
 	if (duration <= 0.0000001)
 		return keyframes;
 	
+	const last = keyframes.at(-1);
+
+	if (last)
+		return [...keyframes.slice(0, -1), {
+			...frameWithDuration(last, getFrameDuration(last) + duration),
+			delay: true
+		}];
+
 	const frame = {
-		...(keyframes.at(-1) ?? DEFAULT_POSE),
+		...(last ?? DEFAULT_POSE),
 		delay: true,
 		in: duration / 2,
 		out: duration / 2,
 		ease: Interpolation.smooth
 	};
 
+	if (!last) frame.default = true;
+
 	return [...keyframes, frame];
 };
 
-const isJustDelay = keyframes => keyframes.every(frame => frame.delay);
+const clipSequence = (sequence, duration) => {
+	const result = [];
+	let totalTime = 0;
+	for (const frame of sequence) {
+		const end = totalTime + getFrameDuration(frame);
+		if (end > duration) {
+			result.push(frameWithDuration(frame, duration - totalTime));
+			break;
+		}
+		result.push(frame);
+		totalTime = end;
+	}
+	return result;
+};
+
+const adjustSequenceDuration = (sequence, targetDuration) => {
+	const duration = getSequenceDuration(sequence);
+	if (targetDuration < duration)
+		return clipSequence(sequence, targetDuration);
+
+	return extendSequence(sequence, targetDuration - duration);
+};
 
 const alignSequences = (left, right) => {
 	const leftDuration = getSequenceDuration(left);
 	const rightDuration = getSequenceDuration(right);
+	const leftDelay = isJustDelay(left);
+	const rightDelay = isJustDelay(right);
 
-	if (isJustDelay(left))
-		return [extend([], rightDuration), right];
-	
-	if (isJustDelay(right))
-		return [left, extend([], leftDuration)];
+	let duration = Math.max(
+		leftDelay ? -Infinity : leftDuration,
+		rightDelay ? -Infinity : rightDuration
+	);
+	if (leftDelay && rightDelay)
+		duration = Math.max(leftDuration, rightDuration);
 
-	const duration = Math.max(leftDuration, rightDuration);
-	
 	return [
-		extend(left, duration - leftDuration),
-		extend(right, duration - rightDuration)
+		adjustSequenceDuration(left, duration),
+		adjustSequenceDuration(right, duration)
 	];
 };
 
