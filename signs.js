@@ -92,26 +92,20 @@ class SignAspects {
 		sign => new Sign([], sign.rightFrames),
 		(sign, hand) => Sign.of(sign, hand)
 	);
-	static START = new Aspect(
-		"Start",
-		sign => sign.slice(0, 1),
-		(sign, start) => Sign.sequence([start.for(sign.start.duration), sign.tail])
+	static SLICE = (start, end) => new Aspect(
+		`Slice(${start}, ${end})`,
+		sign => sign.slice(start, end),
+		(sign, slice) => {
+			const during = sign.slice(start, end);
+			const before = sign.slice(0, start);
+			const after = sign.slice(end ?? Infinity);
+			return Sign.sequence([before, slice.for(during.duration), after]);
+		}
 	);
-	static HEAD = new Aspect(
-		"Head",
-		sign => sign.slice(0, -1),
-		(sign, head) => Sign.sequence([head.for(sign.head.duration), sign.end])
-	);
-	static END = new Aspect(
-		"End",
-		sign => sign.slice(-1),
-		(sign, end) => Sign.sequence([sign.head, end.for(sign.end.duration)])
-	);
-	static TAIL = new Aspect(
-		"Tail",
-		sign => sign.slice(1),
-		(sign, tail) => Sign.sequence([sign.start, tail.for(sign.tail.duration)])
-	);
+	static START = SignAspects.SLICE(0, 1);
+	static HEAD = SignAspects.SLICE(0, -1);
+	static END = SignAspects.SLICE(-1);
+	static TAIL = SignAspects.SLICE(1);
 	static SWAP = Aspect.involution(
 		"Swap",
 		sign => new Sign(sign.rightFrames, sign.leftFrames),
@@ -575,7 +569,26 @@ class Sign extends SignAspects {
 	}
 }
 
-const signs = { __proto__: null };
+const dependencies = new Set();
+const dependencyGraph = new Map();
+const signNames = new Map();
+const signs = new Proxy({ __proto__: null }, {
+	get(signs, key) {
+		const value = signs[key];
+		if (value instanceof Sign)
+			dependencies.add(value);
+		return value;
+	},
+	set(signs, key, value) {
+		signs[key] = value;
+		if (value instanceof Sign) {
+			dependencyGraph.set(value, [...dependencies]);
+			signNames.set(value, key);
+			dependencies.clear();
+		}
+		return true;
+	}
+});
 
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);
 
@@ -693,22 +706,20 @@ signs.Not = signs.Same
 	.withTiming(GESTURE_TIMING);
 
 signs.Need = Sign.keyframed(
-	{
-		hand: HandPosition.CUP,
-		roll: Math.PI
-	},
-	GESTURE_TIMING({
+	{ hand: HandPosition.CUP },
+	[{
 		position: REST_ELBOW,
 		pointer: new Vector3(1, 0, 0.2),
-	}),
-	GESTURE_TIMING({
+	}],
+	[{
 		position: NECK.minus(Vector3.y(UPPER_ARM_LENGTH)),
 		pointer: new Vector3(1, -0.5, 0.2)
-	}),
+	}],
 	true
 )
-	.Left.is.turnOver
-	.outward(FORE_ARM_LENGTH + PALM_HEIGHT);
+	.Right.is.turnOver
+	.outward(FORE_ARM_LENGTH + PALM_HEIGHT)
+	.withTiming(GESTURE_TIMING);
 signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
 signs.Just = signs.Want.both
 	.withDistance(PALM_HEIGHT)
@@ -815,10 +826,8 @@ signs.We = Sign.composite(
 			pointer: new Vector3(-1, -0.5, -0.3),
 			toElbow: bent(-1)
 		},
-		GESTURE_TIMING(
-			onHead(new Vector3(0.4, -0.3, 0.2), 1.6)
-		)
-	);
+		[onHead(new Vector3(0.4, -0.3, 0.2), 1.6)]
+	).withTiming(GESTURE_TIMING);
 
 	signs.Autism = signs.Think.both;
 
@@ -828,11 +837,11 @@ signs.We = Sign.composite(
 			pointer: new Vector3(-0.6, -1, -0.2),
 			roll: 0.5
 		},
-		SETTLE_TIMING(
+		[
 			onHead(knowDir, 1.7),
 			onHead(knowDir, 1.2)
-		)
-	);
+		]
+	).withTiming(SETTLE_TIMING);
 
 	signs.Mind = signs.Know.both;
 
@@ -859,7 +868,7 @@ signs.Very = Sign.simple({
 	const toss = ({ normalized: dir }, roll, rest) => {
 		return Sign.keyframed(
 			{ hand: HandPosition.ONE },
-			TOSS_TIMING(
+			[
 				rest,
 				{
 					pointer: dir,
@@ -870,8 +879,8 @@ signs.Very = Sign.simple({
 					roll
 				},
 				rest
-			)
-		);
+			]
+		).withTiming(TOSS_TIMING);
 	};
 
 	const UP = {
@@ -968,15 +977,13 @@ signs.Hope = signs.Thing
 
 signs.Consider = signs.Hope.end.away(-HAND_LENGTH).pitch(-1);
 
-signs.Who = Sign.keyframed(
-	{
-		hand: HandPosition.FIVE,
-		pointer: new Vector3(0, -1, 0.2),
-		roll: Math.PI,
-		toElbow: bent(0.4)
-	},
-	GESTURE_TIMING(FRONT_OF_FACE)
-);
+signs.Who = Sign.simple({
+	hand: HandPosition.FIVE,
+	position: FRONT_OF_FACE,
+	pointer: new Vector3(0, -1, 0.2),
+	roll: Math.PI,
+	toElbow: bent(0.4)
+}).withTiming(GESTURE_TIMING);
 
 signs.Which = signs.Who
 	.withHandShape(HandPosition.ONE)
@@ -991,13 +998,14 @@ signs.A = signs.Who
 	.withHandShape(HandPosition.FIST)
 	.yaw(-Math.PI / 4, false);
 
-signs.Why = Sign.keyframed(
-	{
+signs.Why = Sign.simple({
+		position: SHOULDER,
 		pointer: new Vector3(0.5, -1, 0.2),
 		roll: Math.PI
-	},
-	GESTURE_TIMING(SHOULDER)
-).outward(ARM_LENGTH * 0.7).both;
+})
+	.both
+	.outward(ARM_LENGTH * 0.7)
+	.withTiming(GESTURE_TIMING);
 
 signs.What = signs.Why
 	.lower(UPPER_ARM_LENGTH)
@@ -1429,14 +1437,16 @@ signs.Occurrences = n => signs.Number(n)
 signs.Store = n => signs.Number(n)
 	.swap
 	.with({ roll: 0 })
-	.End.ArcTo(Vector3.up, 0.4)(sign => sign
-		.pitch(0.9)
-		.outward(PALM_HEIGHT)
-	)
-	.End.ArcTo(Vector3.forward, 1)(sign => sign
-		.lower(HAND_LENGTH)
-		.pitch(2)
-	)
-	.withTiming(SWEEP_TIMING);
+	.End(sign => sign
+		.End.ArcTo(Vector3.up, 0.4)(sign => sign
+			.pitch(0.9)
+			.outward(PALM_HEIGHT)
+		)
+		.End.ArcTo(Vector3.forward, 1)(sign => sign
+			.lower(HAND_LENGTH)
+			.pitch(2)
+		)
+		.withTiming(SWEEP_TIMING)
+	);
 
 signs.Load = n => signs.Store(n).backward;

@@ -70,6 +70,23 @@ const worldSize = (center, axis) => {
 
 const BOX_SIZE = ARM_LENGTH * 2 + SHOULDER_WIDTH;
 
+const debugSign = sign => {
+	const debugArm = (arm, left, color) => {
+		const arc = arm.rightFrames
+			.filter(frame => !frame.default)
+			.map(frame => frame.position)
+			.map(pos => left ? reflect.times(pos) : pos);
+
+		renderer.stroke(color, 0.5).connector(arc);
+		
+		if (arc.length >= 2)
+			renderer.stroke(color, 1).arrow(arc.at(-2), arc.at(-1));
+	};
+
+	debugArm(sign.left.swap, true, Color.RED);
+	debugArm(sign.right, false, Color.LIME);
+};
+
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
 		scene.camera.position.z += Math.sign(mouse.wheelDelta) * 5;
@@ -80,7 +97,9 @@ intervals.continuous(time => {
 
 		renderedSign.draw(time % renderedSign.duration);
 
-		for (const { name, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
+		debugSign(sign);
+
+		for (const { name, sign, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
 			ui.draw(Color.BLACK).text(Font.Arial20, name, x + 4, y + 4);
 			ui.stroke(Color.BLACK).rect(x, y, cellSize, cellSize);
 
@@ -91,6 +110,8 @@ intervals.continuous(time => {
 			renderer.rotate(Vector3.y(angle));
 
 			renderedSign.draw(time % renderedSign.duration);
+
+			debugSign(sign);
 
 			renderer.restore();
 		}
