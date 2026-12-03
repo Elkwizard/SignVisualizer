@@ -13,6 +13,8 @@ const circles = [
 	[NEAR_CIRCLE, Color.MAGENTA]
 ];
 
+console.log = x => (x);
+
 // const sign = Sign.sequence(
 // 	"the same thing".split(" ").map(word => signs[word.capitalize()])
 // );
@@ -72,18 +74,21 @@ const BOX_SIZE = ARM_LENGTH * 2 + SHOULDER_WIDTH;
 
 const debugSign = sign => {
 	const debugArm = (arm, left, color) => {
-		const arc = arm.rightFrames
+		let arc = arm.rightFrames
 			.filter(frame => !frame.default)
 			.map(frame => frame.position)
 			.map(pos => left ? reflect.times(pos) : pos);
 
+		arc = arc.filter((point, i) => {
+			const next = arc[(i + 1) % arc.length];
+			if (point.equals(next)) return false;
+			return true;
+		});
+
 		if (!arc.length) return;
 
-		if (arc[0].equals(arc.at(-1)))
-			arc.pop();
-
-		renderer.stroke(color, 0.5).connector(arc);
-		
+		renderer.stroke(color, 0.5).connector(arc.slice(0, -1));
+	
 		if (arc.length >= 2)
 			renderer.stroke(color, 1).arrow(arc.at(-2), arc.at(-1));
 	};
@@ -91,6 +96,9 @@ const debugSign = sign => {
 	debugArm(sign.left.swap, true, Color.RED);
 	debugArm(sign.right, false, Color.LIME);
 };
+
+let lastSign = sign;
+let lastSwitchTime = 0;
 
 intervals.continuous(time => {
 	renderer.drawThrough(scene.camera, () => {
@@ -100,13 +108,13 @@ intervals.continuous(time => {
 
 		const time = performance.now() / 1000 * 60 * 0.01;
 
-		renderedSign.draw(time % renderedSign.duration);
-
-		debugSign(sign);
+		let currRenderedSign = renderedSign;
+		let currSign = sign;
 
 		for (const { name, sign, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
+			const rect = new Rect(x, y, cellSize, cellSize);
 			ui.draw(Color.BLACK).text(Font.Arial20, name, x + 4, y + 4);
-			ui.stroke(Color.BLACK).rect(x, y, cellSize, cellSize);
+			ui.stroke(Color.BLACK).rect(rect);
 
 			renderer.save();
 			renderer.translate(position);
@@ -119,7 +127,24 @@ intervals.continuous(time => {
 			debugSign(sign);
 
 			renderer.restore();
+
+			if (rect.containsPoint(mouse.screen) && sign !== signs.empty) {
+				currRenderedSign = renderedSign;
+				currSign = sign;
+
+				ui.draw(new Color(0, 0, 0, 0.3)).rect(rect);
+			}
 		}
+		
+		currRenderedSign.draw((time - lastSwitchTime) % currRenderedSign.duration);
+
+		debugSign(currSign);
+
+		if (lastSign !== currSign) {
+			lastSwitchTime = time;
+		}
+
+		lastSign = currSign;
 
 		if (keyboard.pressed("r")) {
 			const distance = scene.camera.position.mag;
@@ -127,16 +152,16 @@ intervals.continuous(time => {
 			scene.camera.position = scene.camera.direction.times(-distance);
 		}
 
-		for (let n = 0; n < 2; n++) {
-			for (const [circle, color] of circles) {
-				const SAMPLES = 40;
-				renderer.stroke(color, 1).polygon(Array.dim(SAMPLES).map((_, i) => {
-					const point = circle.at(2 * i / SAMPLES);
-					if (n === 1) return reflect.times(point);
-					return point;
-				}));
-			}
-		}
+		// for (let n = 0; n < 2; n++) {
+		// 	for (const [circle, color] of circles) {
+		// 		const SAMPLES = 40;
+		// 		renderer.stroke(color, 1).polygon(Array.dim(SAMPLES).map((_, i) => {
+		// 			const point = circle.at(2 * i / SAMPLES);
+		// 			if (n === 1) return reflect.times(point);
+		// 			return point;
+		// 		}));
+		// 	}
+		// }
 	});
 
 	// for (let t = 0; t < 1; t += 0.001) {
