@@ -106,7 +106,10 @@ class SignAspects {
 			const during = sign.slice(start, end);
 			const before = sign.slice(0, start);
 			const after = sign.slice(end ?? Infinity);
-			return Sign.sequence([before, slice.for(during.duration), after]);
+			const toFuse = [
+				before, slice.for(during.duration), after
+			].filter(Boolean);
+			return Sign.sequence(toFuse);
 		}
 	);
 	static START = SignAspects.SLICE(0, 1);
@@ -270,10 +273,10 @@ class Sign extends SignAspects {
 		return this.getHandTiming(this.hand);
 	}
 	slice(a, b) {
-		return new Sign(
-			this.leftFrames.slice(a, b),
-			this.rightFrames.slice(a, b)
-		);
+		const left = this.leftFrames.slice(a, b);
+		const right = this.rightFrames.slice(a, b);
+		if (!left.length && !right.length) return null;
+		return new Sign(left, right);
 	}
 	getAspect(aspect) {
 		return new SignAspectActions(aspect, this);
@@ -1207,6 +1210,13 @@ signs.Can = Sign.of(
 			time(1)
 		]);
 
+	[signs.New, signs.Old] = [signs.After, signs.Before].map(sign => sign
+		.unturn
+		.spun(0.6, sign.right)
+		.Right.is.withHandShape(HandPosition.FIST)
+		.Left.is.raise(KNUCKLE_WIDTH)
+	);
+
 	signs.Time = signs.Now
 		.Left.is.withFrames([
 			time(-0.1),
@@ -1291,6 +1301,17 @@ signs.Make = signs.With
 		.yaw(-0.4)
 	)
 	.withTiming(SWING_TIMING);
+
+signs.Help = signs.Make
+	.Left(sign => sign
+		.withHandShape(HandPosition.TWO)
+		.roll(-1.4)
+		.yaw(-0.3)
+		.End(sign => sign
+			.outward(PALM_HEIGHT)
+			.palmward(-KNUCKLE_WIDTH)
+		)
+	);
 
 signs.Fail = signs.Make
 	.Then.as(signs.Hope.end)
@@ -1473,11 +1494,12 @@ signs.Day = signs.Now
 	.Then.Left.ArcTo(Vector3.up, Math.PI).is.across;
 
 signs.Night = signs.Day
-	.upsideDown
-	.Right.is.roll(2.5)
-	.Left.is.lower(KNUCKLE_WIDTH)
-	.lower(BIG_CIRCLE.radius);
-
+	.raise(PALM_HEIGHT)
+	.Left(sign => sign
+		.upsideDown
+		.lower(BIG_CIRCLE.radius + PALM_HEIGHT + KNUCKLE_WIDTH * 2)
+	);
+	
 signs.Week = signs.Many
 	.at(signs.Day.start.center)
 	.Then.as(signs.Day);
@@ -1491,6 +1513,49 @@ signs.Year = signs.Week
 	.for(2);
 
 signs.Minute = signs.Small
+	.Right.End.is.across
 	.PureThen.as(signs.But)
 	.PureThen.as(signs.Day)
 	.for(1.5);
+
+signs.Second = signs.Ordinal(2);
+
+signs.Hour = signs.Day
+	.Then.Right.as(
+		signs.But.backward
+			.withHandShape(HandPosition.FLAT)
+			.withTiming(SOLID_SWEEP_TIMING)
+	)
+	.Right.End.is.with({ pointer: new Vector3(-1, 0, 0.2) })
+	.Then.Left(sign => signs.Even.left.turnOver
+		.at(sign.center)
+		.lower(HAND_LENGTH)
+		.Start.is.thumbward(PALM_WIDTH)
+	);
+
+signs.If = Sign.heldUp(HandPosition.FIST, 2.5)
+	.After.is.away(-KNUCKLE_WIDTH * 2)
+	.Then.is.palmward(KNUCKLE_WIDTH * 2)
+	.Head.End(sign => sign
+		.pitch(-0.4)
+		.raise(KNUCKLE_WIDTH * 2)
+	)
+	.withTiming(TOSS_TIMING)
+	.Head.is.times(2)
+	.for(0.5);
+
+// signs.Use = signs.Help
+// 	.Left(sign => sign
+// 		.All(x => (console.log(x), x))
+// 		.Start.is.all//palmward(HAND_LENGTH)
+// 		.All(x => (console.log(x), x))
+// 		// .palmward(KNUCKLE_WIDTH)
+// 		// .withHandShape(HandPosition.DOUBLE_POINT)
+// 	)
+// 	// .Right(sign => sign
+// 	// 	.withHandShape(HandPosition.FLAT)
+// 	// 	.turn
+// 	// )
+// 	// .Left.End.is.yaw(-0.4)
+// 	// .times(2)
+// 	// .Left.End.is.yaw(0.6);
