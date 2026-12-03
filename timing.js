@@ -94,7 +94,7 @@ const clipSequence = (sequence, duration) => {
 	let totalTime = 0;
 	for (const frame of sequence) {
 		const end = totalTime + getFrameDuration(frame);
-		if (end > duration) {
+		if (end >= duration) {
 			result.push(frameWithDuration(frame, duration - totalTime));
 			break;
 		}
