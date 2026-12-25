@@ -248,6 +248,9 @@ class Sign extends SignAspects {
 	get unturn() {
 		return this.roll(-Math.PI / 2);
 	}
+	get return() {
+		return this.Then.as(this.start);
+	}
 	get across() {
 		return Sign.of(
 			this.Left.is.at(this.left.swap.center),
@@ -673,6 +676,32 @@ signs.More = signs.Big
 
 signs.Less = signs.More.backward;
 
+{ // dusting signs
+	const dust = signs.More
+		.left.end
+		.lower(HAND_LENGTH)
+		.thumbward(HAND_LENGTH)
+		.away(HAND_LENGTH);
+	
+	signs.Total = dust
+		.across
+		.withHandShape(HandPosition.CLAW)
+		.roll(0.3)
+		.ArcTo(Vector3.up, 1)(sign => sign
+			.across
+			.yaw(-0.7)
+			.roll(-0.6)
+		)
+		.withTiming(SWEEP_TIMING);
+
+	signs.Enough = dust
+		.start
+		.After.is.across
+		.End.is.yaw(-0.5)
+		.return
+		.withTiming(GLANCE_TIMING);
+}
+
 [signs.Most, signs.Least] = [signs.More, signs.Less]
 	.map(sign => sign
 		.End.is.withHandShape(HandPosition.FIST)
@@ -692,6 +721,12 @@ signs.Love = Sign.simple({
 	.withTiming(SETTLE_TIMING);
 
 signs.Have = signs.Love.both;
+
+signs.Keep = signs.Have
+	.Start.is.away(HAND_LENGTH * 2)
+	.withDistance(-PALM_HEIGHT)
+	.yaw(0.5)
+	.Right.is.away(PALM_THICKNESS);
 
 signs.Feel = signs.Love
 	.Then.as(Sign.simple({
@@ -915,10 +950,9 @@ signs.Very = Sign.simple({
 						.plus(dir.times(FORE_ARM_LENGTH + PALM_HEIGHT))
 						.plus(Vector3.y(FORE_ARM_LENGTH - HAND_LENGTH * 0.75)),
 					roll
-				},
-				rest
+				}
 			]
-		).withTiming(TOSS_TIMING);
+		).return.withTiming(TOSS_TIMING);
 	};
 
 	const UP = {
@@ -1612,6 +1646,15 @@ signs.If = Sign.heldUp(HandPosition.FIST, 2.5)
 	.Head.is.times(2)
 	.for(0.5);
 
+signs.Else = signs.If
+	.end
+	.ArcTo(Vector3.forward, 1.5)(sign => sign
+		.at(BY_SIDE)
+		.pitch(Math.PI, false)
+		.withHandShape(HandPosition.FIVE)
+	)
+	.withTiming(SOLID_SWEEP_TIMING);
+
 signs.How = signs.If
 	.both
 	.withHandShape(HandPosition.CLAW)
@@ -1848,3 +1891,64 @@ signs.Through = signs.In
 		.Start(left)
 		.withTiming(SWEEP_TIMING);
 }
+
+signs.Characteristic = signs.Make
+	.right
+	.at(FRONT)
+	.both
+	.Left.is.raise(PALM_WIDTH)
+	.After.Left.is.raise(HAND_LENGTH)
+	.withTiming(SWING_TIMING);
+
+// wrong timing
+signs.Choose = signs.With
+	.left.start
+	.Then.as(signs.With.start)
+	.withHandShape(HandPosition.CUP)
+	.unturn
+	.Then.Left.ArcTo(Vector3.up, 1).is.across;
+
+signs.Work = signs.No
+	.both
+	.Right.is.raise(PALM_HEIGHT)
+	.Then.is.swap
+	.withHandShape(HandPosition.CLAW)
+	.times(3)
+	.for(1);
+
+signs.Similar = signs.Same
+	.Right.is.raise(PALM_HEIGHT / 2)
+	.Then.is.swap
+	.further(HAND_LENGTH)
+	.withHandShape(HandPosition.FLAT)
+	.times(2);
+
+// wrong timing
+signs.Exact = signs.Same
+	.After.is.spun(0.8)
+	.After.is.swap
+	.withHandShape(HandPosition.PINCH)
+	.unturn
+	.withDistance(HAND_LENGTH)
+	.yaw(-1.3, false)
+	.raise(HAND_LENGTH);
+
+signs.Part = signs.Yes
+	.both
+	.withHandShape(HandPosition.ONE)
+	.raise(HAND_LENGTH)
+	.pitch(0.5)
+	.roll(-0.5)
+	.Then(sign => sign
+		.away(PALM_HEIGHT)
+		.withDistance(PALM_WIDTH)
+	)
+	.Then(sign => sign
+		.away(PALM_HEIGHT)
+		.withDistance(SHOULDER_WIDTH + PALM_HEIGHT)
+	)
+	.Left(sign => sign
+		.yaw(-0.4)
+		.lower(KNUCKLE_WIDTH * 2.5)
+	)
+	.withTiming(GLANCE_TIMING);
