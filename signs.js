@@ -574,7 +574,7 @@ class Sign extends SignAspects {
 			frames = Sign.asFrames(frames);
 			return frames.map((frame, i) => ({
 				...frame,
-				in: i ? durations[i] : durations[i] / 2,
+				in: i ? durations[i] / 2 : durations[i],
 				out: i === frames.length - 1 ? durations.at(-1) : durations[i + 1] / 2
 			}));
 		};
@@ -794,8 +794,8 @@ signs.Need = Sign.keyframed(
 	}],
 	true
 )
-	.Right.is.turnOver
-	.outward(FORE_ARM_LENGTH + PALM_HEIGHT)
+	.turnOver
+	.outward(HAND_LENGTH)
 	.withTiming(GESTURE_TIMING);
 signs.Want = Sign.heldUp(HandPosition.CURVE, Math.PI / 2);
 signs.Just = signs.Want.both
