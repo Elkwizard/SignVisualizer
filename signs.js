@@ -703,6 +703,16 @@ signs.Feel = signs.Love
 
 signs.Sense = signs.Feel.withHandShape(HandPosition.CLAW);
 
+signs.Like = signs.Small.start
+	.Then.as(Sign.of(
+		signs.Feel.end.swap.across,
+		signs.Love.end
+	))
+	.withTiming(SETTLE_TIMING);
+
+signs.Full = signs.Feel.end
+	.All(sign => sign.at(sign.both.center));
+
 signs.Do = signs.Same
 	.Then(sign => sign
 		.turnOver
@@ -1041,6 +1051,11 @@ signs.What = signs.Why
 	.closer(HAND_LENGTH)
 	.roll(-1);
 
+signs.Wonder = signs.What
+	.roll(1)
+	.withDistance(HAND_LENGTH + PALM_HEIGHT)
+	.at(onHead(new Vector3(0, -1, 0.6), 1.4));
+
 signs.Where = signs.Let.right
 	.at(onHead(new Vector3(0, -0.3, 1), 1.6));
 
@@ -1236,12 +1251,28 @@ signs.Object = Sign.composite(
 			time(1)
 		]);
 
+	[signs.Next, signs.Previous] = [signs.After, signs.Before].map(sign => sign
+		.Left.is.withHandShape(HandPosition.ONE)
+	);
+
 	[signs.New, signs.Old] = [signs.After, signs.Before].map(sign => sign
 		.unturn
 		.spun(0.6, sign.right)
 		.Right.is.withHandShape(HandPosition.FIST)
 		.Left.is.raise(KNUCKLE_WIDTH)
 	);
+
+	signs.Fast = signs.New
+		.Right(sign => sign
+			.withHandShape(HandPosition.FLAT)
+			.roll(1.2)
+			.yaw(-0.7, false)
+			.pitch(0.2)
+		)
+		.Left.is.spun(Vector3.y(-1.1), signs.New.right)
+		.away(PALM_HEIGHT);
+
+	signs.Slow = signs.Fast.backward;
 
 	signs.Time = signs.Now
 		.Left.is.withFrames([
@@ -1294,6 +1325,17 @@ signs.Object = Sign.composite(
 		)
 		.Then.Left.is.thumbward(HAND_LENGTH)
 		.withTiming(SWING_TIMING);
+
+	signs.When = signs.What
+		.Then.as(
+			signs.Now
+			.end
+			.Left.is.turn
+			.raise(HAND_LENGTH)
+		)
+		.Then.as(signs.What)
+		.lower(HAND_LENGTH)
+		.withTiming(BOUNCE_TIMING);
 }
 
 signs.Tense = signs.Small.end
@@ -1569,6 +1611,12 @@ signs.If = Sign.heldUp(HandPosition.FIST, 2.5)
 	.withTiming(TOSS_TIMING)
 	.Head.is.times(2)
 	.for(0.5);
+
+signs.How = signs.If
+	.both
+	.withHandShape(HandPosition.CLAW)
+	.withDistance(SHOULDER_WIDTH + HAND_LENGTH)
+	.away(HAND_LENGTH);
 
 // wrong timing
 signs.Use = signs.Help
