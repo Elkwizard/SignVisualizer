@@ -3,6 +3,11 @@ Object.defineProperty(window, "k", {
 	set: v => toDebug.push(v),
 	get: () => b => ({ set _(v) { k = [v, b]; } })
 });
+const debug = (() => {
+	const old = console.log;
+	console.log = () => { };
+	return () => console.log = old;
+})();
 
 const bent = (back, across = 0) => new Vector3(-1, across, -back);
 
@@ -45,11 +50,11 @@ class Aspect {
 	constructor(name, split, join) {
 		this.name = name;
 		this.split = a => {
-			// console.log("split", this.name, split);
+			console.log("split", this.name, split);
 			return split(a);
 		};
 		this.join = (a, b) => {
-			// console.log("join", this.name, join);
+			console.log("join", this.name, join);
 			return join(a, b);
 		};
 	}
@@ -614,8 +619,9 @@ const SOLID_SWEEP_TIMING = Sign.createArcTiming(0.2, 0.3, 0.5);
 const PUSHED_TIMING = Sign.createArcTiming(0.1, 0.4, 0.5);
 
 const TOSS_TIMING = Sign.createTiming(0.05, 0.2, 0.2, 0.05);
-const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
+const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.4, 0.3);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
+const GLANCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
 
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
@@ -802,7 +808,7 @@ signs.Back = Sign.simple({
 
 	signs.Wish = signs.Love
 		.Then.as(signs.Ask.end)
-		.withTiming(BOUNCE_TIMING);
+		.withTiming(GLANCE_TIMING);
 }
 
 signs.I = Sign.simple({
@@ -828,6 +834,13 @@ signs.We = Sign.composite(
 	signs.I,
 	signs.You
 );
+
+signs.Possessive = signs.I
+	.withHandShape(HandPosition.FIST)
+	.away(-PALM_WIDTH)
+	.roll(-0.5)
+	.yaw(-0.2)
+	.raise(PALM_HEIGHT);
 
 { // [Know] signs
 	const knowDir = new Vector3(0.4, -0.6, 0.4);
@@ -860,7 +873,7 @@ signs.We = Sign.composite(
 	signs.Forget = signs.Know.Then(sign => sign
 		.withHandShape(HandPosition.FLAT)
 		.at(onHead(knowDir, 3))
-	).withTiming(BOUNCE_TIMING);
+	).withTiming(GLANCE_TIMING);
 
 	signs.Believe = signs.Know.start
 		.Then.as(signs.Love.end)
@@ -997,8 +1010,9 @@ signs.Who = Sign.simple({
 	toElbow: bent(0.4)
 }).withTiming(GESTURE_TIMING);
 
-signs.Which = signs.Who
-	.withHandShape(HandPosition.ONE)
+signs.Subject = signs.Who.withHandShape(HandPosition.ONE);
+
+signs.Which = signs.Subject
 	.lower(PALM_HEIGHT + KNUCKLE_WIDTH * 2)
 	.pitch(0.2)
 	.Then.is.pitch(0.2)
@@ -1143,6 +1157,15 @@ signs.Can = Sign.of(
 		roll: Math.PI / 2
 	})
 ).Then.Left.is.pitch(-1.3);
+
+signs.Able = signs.Can
+	.Right.is.outward(HAND_LENGTH)
+	.Left.is.lower(KNUCKLE_WIDTH * 2);
+
+signs.Object = Sign.composite(
+	signs.Able.Right.is.start,
+	signs.Thing
+);
 
 { // [Cause] signs
 	signs.Cause = signs.Same
@@ -1315,7 +1338,7 @@ signs.Help = signs.Make
 
 signs.Fail = signs.Make
 	.Then.as(signs.Hope.end)
-	.withTiming(BOUNCE_TIMING);
+	.withTiming(GLANCE_TIMING);
 
 signs.Miss = signs.Make
 	.Left.End(sign => sign
@@ -1544,18 +1567,177 @@ signs.If = Sign.heldUp(HandPosition.FIST, 2.5)
 	.Head.is.times(2)
 	.for(0.5);
 
-// signs.Use = signs.Help
-// 	.Left(sign => sign
-// 		.All(x => (console.log(x), x))
-// 		.Start.is.all//palmward(HAND_LENGTH)
-// 		.All(x => (console.log(x), x))
-// 		// .palmward(KNUCKLE_WIDTH)
-// 		// .withHandShape(HandPosition.DOUBLE_POINT)
-// 	)
-// 	// .Right(sign => sign
-// 	// 	.withHandShape(HandPosition.FLAT)
-// 	// 	.turn
-// 	// )
-// 	// .Left.End.is.yaw(-0.4)
-// 	// .times(2)
-// 	// .Left.End.is.yaw(0.6);
+// wrong timing
+signs.Use = signs.Help
+	.Left(sign => sign
+		.Start(sign => sign
+			.palmward(HAND_LENGTH * 2)
+			.outward(PALM_HEIGHT)
+		)
+		.palmward(KNUCKLE_WIDTH)
+		.withHandShape(HandPosition.DOUBLE_POINT)
+		.yaw(-0.4)
+		.End.is.thumbward(-HAND_LENGTH * 0.65)
+		.withTiming(SETTLE_TIMING)
+		.Then.ArcTo(Vector3.up, 2).is.thumbward(HAND_LENGTH * 0.65)
+	)
+	.Right(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.turn
+	)
+	.for(1);
+
+// wrong timing
+signs.Good = signs.Who
+	.withHandShape(HandPosition.FLAT)
+	.yaw(Math.PI / 2, false)
+	.lower(HAND_LENGTH)
+	.ArcTo(Vector3.up, 1)(sign => sign
+		.yaw(-1)
+		.raise(HAND_LENGTH)
+	);
+
+signs.Bad = signs.Good.backward;
+
+signs.Happy = signs.A
+	.withHandShape(HandPosition.PINCH)
+	.turnOver
+	.yaw(0.3)
+	.outward(KNUCKLE_WIDTH)
+	.lower(KNUCKLE_WIDTH * 3)
+	.Then.is.withHandShape(HandPosition.UNPINCH)
+	.withTiming(SWING_TIMING);
+
+signs.Sad = signs.Happy
+	.End.is.lower(PALM_HEIGHT)
+	.withTiming(GROW_TIMING);
+
+signs.Either = signs.Yes.both;
+signs.Neither = signs.No.both;
+
+signs.Both = signs.Neither
+	.withDistance(PALM_WIDTH)
+	.raise(PALM_HEIGHT)
+	.After.is.further(PALM_HEIGHT)
+	.Then.as(signs.Neither
+		.withHandShape(HandPosition.FLAT)
+		.turnOver
+	)
+	.withTiming(BOUNCE_TIMING);
+
+signs.On = signs.Thing
+	.Left(sign => sign
+		.roll(0.2)
+		.withHandShape(HandPosition.FLAT)
+	)
+	.Right(sign => sign
+		.withHandShape(HandPosition.FIST)
+		.unturn
+		.yaw(-0.1)
+	)
+	.After.Left.is.palmward(-KNUCKLE_WIDTH * 3)
+	.withTiming(SETTLE_TIMING);
+
+signs.Off = signs.On
+	.Left.is.withHandShape(HandPosition.CUP)
+	.Then.Left(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.roll(0.5)
+		.yaw(0.5)
+		.palmward(-HAND_LENGTH * 2)
+		.inward(PALM_HEIGHT)
+	)
+	.withTiming(GLANCE_TIMING);
+
+signs.In = signs.Help
+	.Left.is.withHandShape(HandPosition.DOUBLE_POINT)
+	.Right(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.turn
+		.yaw(0.5)
+		.raise(KNUCKLE_WIDTH)
+		.Then.is.withHandShape(HandPosition.FIST)
+	)
+	.withTiming(SWING_TIMING);
+
+signs.Out = signs.In
+	.backward;
+
+signs.Between = signs.With
+	.end
+	.Left(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.unturn
+	)
+	.withDistance(KNUCKLE_WIDTH * 3)
+	.After.Left.is.thumbward(-HAND_LENGTH)
+	.Left.is.inward(KNUCKLE_WIDTH * 2)
+	.withTiming(SWING_TIMING);
+
+signs.Over = signs.On
+	.start
+	.away(PALM_HEIGHT)
+	.Left(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.yaw(0.9, false)
+		.pitch(-0.4, false)
+		.inward(HAND_LENGTH)
+		.pitch(-0.6, false)
+		.End.ArcTo(Vector3.up, 1.5)(sign => sign
+			.withHandShape(HandPosition.CUP)
+			.pitch(0.6, false)
+			.outward(HAND_LENGTH * 2)
+			.lower(PALM_HEIGHT)
+			.pitch(1, false)
+		)
+		.lower(KNUCKLE_WIDTH * 2)
+	)
+	.withTiming(SWEEP_TIMING);
+
+signs.Under = signs.Over
+	.Left(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.spun(Vector3.z(Math.PI), signs.Over.right)
+		.turnOver
+	);
+
+signs.Around = signs.Over
+	.Left(sign => sign
+		.spun(Vector3.z(-Math.PI / 2), signs.Over.right)
+		.away(-PALM_HEIGHT)
+	);
+
+signs.About = signs.With
+	.away(-PALM_HEIGHT)
+	.move(Vector3.x(HAND_LENGTH))
+	.Left(sign => sign
+		.withHandShape(HandPosition.DOUBLE_POINT)
+		.start
+		.unturn
+		.yaw(-1)
+		.pitch(0.2)
+		.raise(PALM_HEIGHT)
+		.ArcTo(Vector3.forward, 6.2).is.move(Vector3.x(KNUCKLE_WIDTH))
+	)
+	.Right.is.end
+	.withTiming(SWEEP_TIMING);
+
+signs.Through = signs.In
+	.end
+	.Left.is.withHandShape(HandPosition.FIST)
+	.Right(sign => sign
+		.turnOver
+		.raise(KNUCKLE_WIDTH)
+	)
+	.After.Left.is.inward(HAND_LENGTH)
+	.Left.End(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.outward(HAND_LENGTH)
+		.turn
+	)
+	.Right.End(sign => sign
+		.withHandShape(HandPosition.MITTEN)
+		.roll(-0.8)
+		.raise(PALM_WIDTH)
+	)
+	.withTiming(FOLLOW_THROUGH_TIMING);

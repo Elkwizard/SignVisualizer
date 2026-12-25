@@ -73,7 +73,7 @@ const extendSequence = (keyframes, duration) => {
 	if (last)
 		return [...keyframes.slice(0, -1), {
 			...frameWithDuration(last, getFrameDuration(last) + duration),
-			delay: true
+			// delay: true
 		}];
 
 	const frame = {
@@ -117,6 +117,8 @@ const alignSequences = (left, right) => {
 	const rightDuration = getSequenceDuration(right);
 	const leftDelay = isJustDelay(left);
 	const rightDelay = isJustDelay(right);
+
+	console.log({ leftDelay, rightDelay });
 
 	let duration = Math.max(
 		leftDelay ? -Infinity : leftDuration,
