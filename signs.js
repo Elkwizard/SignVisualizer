@@ -839,8 +839,11 @@ signs.Possessive = signs.I
 	.withHandShape(HandPosition.FIST)
 	.away(-PALM_WIDTH)
 	.roll(-0.5)
-	.yaw(-0.2)
+	.yaw(-0.1)
 	.raise(PALM_HEIGHT);
+
+signs.PossessedObject = signs.Possessive
+	.Then.is.withHandShape(HandPosition.ONE);
 
 { // [Know] signs
 	const knowDir = new Vector3(0.4, -0.6, 0.4);
@@ -1741,3 +1744,59 @@ signs.Through = signs.In
 		.raise(PALM_WIDTH)
 	)
 	.withTiming(FOLLOW_THROUGH_TIMING);
+
+{ // pronouns
+	const they = Sign.heldUp(HandPosition.CUP)
+		.raise(HAND_LENGTH)
+		.away(PALM_HEIGHT)
+		.swap;
+	const shoulder = they.lower(UPPER_ARM_LENGTH).center;
+	const he = they.spun(-1.4, shoulder);
+	const she = they.spun(1.4, shoulder);
+
+	[signs.He, signs.SingularThey, signs.She] = [he, they, she]
+		.map(sign => sign
+			.After.is.yaw(0.4 * (sign === he ? -1 : 1))
+			.End.is.withHandShape(HandPosition.FLAT)
+			.withTiming(SWING_TIMING)
+		);
+
+	signs.PluralThey = he
+		.ArcTo(Vector3.up, 3.2).as(she)
+		.withTiming(SWEEP_TIMING);
+
+	[signs.Man, signs.Person, signs.Woman, signs.People] = [signs.He, signs.SingularThey, signs.She, signs.PluralThey]
+		.map(sign => sign.Then.is.withHandShape(HandPosition.FIST));
+}
+
+{ // [Way]
+	const angle = 2;
+	const shrink = KNUCKLE_WIDTH;
+	const start = signs.With
+		.start
+		.left
+		.pitch(-angle / 2, false)
+		.away(-PALM_HEIGHT);
+		
+	const left = sign => sign	
+		.withHandShape(HandPosition.CUP)
+		.pitch(angle, false)
+		.move(Vector3.x(shrink));
+		
+	const right = sign => sign	
+		.withHandShape(HandPosition.FLAT)
+		.pitch(-angle, false)
+		.move(Vector3.x(-shrink));
+
+	signs.Way = [left, right, left, right]
+		.reduce(
+			(sign, f) => sign.Then(
+				sign => f(sign)
+					.across
+					.away(PALM_HEIGHT)
+			),
+			start
+		)
+		.Start(left)
+		.withTiming(SWEEP_TIMING);
+}
