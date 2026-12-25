@@ -6,7 +6,7 @@ console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 const positions = Object.values(HandPosition);
 const TIME = 100;
 
-scene.camera.position = new Vector3(0, -3, 50);
+scene.camera.position = new Vector3(0, -3, 60);
 scene.camera.direction = Vector3.backward;
 
 const circles = [
