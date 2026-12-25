@@ -1,12 +1,12 @@
 title = `Sign Pictures`;
 
-const ALL_EXISTING_SIGNS = ["Take Word #","Hyponym","Hypernym","Synonym","ReverseRoles","Negation","Store","Load","Tense","Quote","PhoneticQuote","Ordinal","Occurrences","Possessive","PossessedObject","Adverbify","Subject","Object","Degree","Characteristic","The","A","Some","It","That","Those","This","These","PluralThey","He","SingularThey","She","People","Man","Person","Woman","Way","Thing","Amount","Total","Microwave","Sign","Back","Time","House","Place","Reason","Mind","Autism","Ape","Gay","Part","All","Any","Every","Each","Many","Much","Both","Neither","Either","Good","Bad","Hard","Easy","Real","Left","Right","Up","Down","Big","Small","Long","Short","Happy","Sad","Nice","Mean","New","Old","Even","Odd","Able","Lone","Fast","Slow","Full","Exact","Fun","Yes","No","Not","As","Again","Then","Just","Very","So","Here","There","There","Ever","Over","Under","Around","Through","Above","Below","In","Out","On","Off","With","About","By","At","Of","From","Between","To","For","More","Less","Most","Least","Similar","Close","Far","Same","Enough","Day","Night","Week","Month","Second","Minute","Hour","Year","Now","Before","After","Ready","Yet","Until","Still","Next","Previous","Want","Need","Think","Know","Remember","Forget","Get","Give","Take","Put","Can","May","Should","Would","Say","Have","Love","Go","Come","Be","Make","Miss","Fail","Do","Like","Learn","Design","Believe","Feel","Try","Consider","Work","Choose","Use","Keep","Ask","Tell","Wonder","Bet","Look","Send","Hope","Wish","Guess","Sense","Help","Happen","Listen","Leave","See","Write","Type","Read","Talk","Sleep","Call","Die","If","Else","Cause","And","Or","But","True","False","Than","Who","What","When","Where","Why","How","Which"];
+const ALL_EXISTING_SIGNS = ["TakeWord","Hyponym","Hypernym","Synonym","ReverseRoles","Negation","Store","Load","Tense","Quote","PhoneticQuote","Ordinal","Occurrences","Possessive","PossessedObject","Adverbify","Subject","Object","Degree","Characteristic","The","A","Some","It","That","Those","This","These","PluralThey","He","SingularThey","She","People","Man","Person","Woman","Way","Thing","Amount","Total","Microwave","Sign","Back","Time","House","Place","Reason","Mind","Autism","Ape","Gay","Part","All","Any","Every","Each","Many","Much","Both","Neither","Either","Good","Bad","Hard","Easy","Real","Left","Right","Up","Down","Big","Small","Long","Short","Happy","Sad","Nice","Mean","Kind","New","Old","Even","Odd","Able","Lone","Fast","Slow","Full","Exact","Fun","Yes","No","Not","As","Again","Then","Just","Very","So","Here","There","There","Ever","Over","Under","Around","Through","Above","Below","In","Out","On","Off","With","About","By","At","Of","From","Between","To","For","More","Less","Most","Least","Similar","Close","Far","Same","Enough","Day","Night","Week","Month","Second","Minute","Hour","Year","Now","Before","After","Ready","Yet","Until","Still","Next","Previous","Want","Need","Think","Know","Remember","Forget","Get","Give","Take","Put","Can","May","Should","Would","Say","Have","Love","Go","Come","Be","Make","Miss","Fail","Do","Like","Learn","Design","Believe","Feel","Try","Consider","Work","Choose","Use","Keep","Ask","Tell","Wonder","Bet","Look","Send","Hope","Wish","Guess","Sense","Help","Happen","Listen","Leave","See","Write","Type","Read","Talk","Sleep","Call","Die","If","Else","Cause","And","Or","But","True","False","Than","Who","What","When","Where","Why","How","Which","Stop"];
 console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 
 const positions = Object.values(HandPosition);
 const TIME = 100;
 
-scene.camera.position = new Vector3(0, -3, 60);
+scene.camera.position = new Vector3(0, -3, 50);
 scene.camera.direction = Vector3.backward;
 
 const circles = [
@@ -37,7 +37,7 @@ const allSigns = Object.entries(signs).map(([name, sign]) => {
 const cellSize = Math.sqrt((width * height) / allSigns.length) * 0.9;
 const signPlane = new Plane(Vector3.forward, 0);
 
-const sign = allSigns.at(-1).sign.times(10);
+const sign = allSigns.at(-1).sign.repeat(10);
 const renderedSign = Sign.sequence([
 	signs.empty, sign, signs.empty
 ]);

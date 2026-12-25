@@ -48,7 +48,8 @@ const HandPosition = { };
 
 HandPosition.FLAT = completeHandShape({
 	thumbBend: 0,
-	thumbExtension: 0
+	thumbExtension: 0,
+	fingerBends: [0.05, 0.05, 0.05, 0.05]
 });
 HandPosition.TUCKED_THUMB = completeHandShape({
 	baseThumbBend: 1,
@@ -84,6 +85,26 @@ HandPosition.FIST = completeHandShape({
 	fingerBends: [0.9, 0.85, 0.8, 0.7],
 	baseFingerBends: [1, 1, 1, 1],
 	thumbBend: 1
+});
+HandPosition.QUOTE = completeHandShape({
+	...HandPosition.FIST,
+	fingerBends: [0.5, 0.5, 0.8, 0.7],
+	baseFingerBends: [0, 0, 1, 1],
+	splay: 1
+});
+HandPosition.CIRCLE = completeHandShape({
+	fingerBends: [0.75, 0.75, 0.7, 0.5],
+	splay: -1,
+	thumbBend: 0.5,
+	baseThumbBend: 1,
+	thumbAngle: -1,
+	thumbExtension: 0.6
+});
+HandPosition.F = completeHandShape({
+	fingerBends: [0.6, 0.6, 0.1, 0.1],
+	baseFingerBends: [0, 0, 0.9, 0.9],
+	thumbBend: 0,
+	thumbExtension: 0
 });
 HandPosition.THUMBS_UP = completeHandShape({
 	fingerBends: [0.9, 0.85, 0.8, 0.7],

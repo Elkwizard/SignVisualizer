@@ -1,5 +1,3 @@
-
-
 const lerp = (a, b, t) => {
 	if (typeof a === "number")
 		return Number.lerp(a, b, t);
