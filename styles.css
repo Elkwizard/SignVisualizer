@@ -1,0 +1,46 @@
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+#menu {
+	width: 35vw;
+	height: 100vh;
+	display: block;
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: 10;
+	background: white;
+	padding: 1em;
+	overflow: auto;
+	border-right: 1px black solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	text-align: center;
+}
+
+#signs {
+	display: grid;
+	list-style: none;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 0.1em;
+
+	li {
+		font-size: 0.8em;
+		padding: 0.1em;
+		display: grid;
+		place-items: center;
+		text-align: center;
+		background: #eee;
+		cursor: pointer;
+		font-family: sans-serif;
+
+		&:hover {
+			background: #ccc;
+		}
+	}
+}

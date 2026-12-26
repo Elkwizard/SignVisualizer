@@ -633,6 +633,20 @@ const signs = new Proxy({ __proto__: null }, {
 		return true;
 	}
 });
+const getSignName = sign => {
+	for (const name in signs)
+		if (signs[name] === sign) {
+			const result = name
+				.replace(/([a-z])([A-Z])/g, "$1 $2");
+			
+			if (typeof sign === "function")
+				return `${result} #`;
+
+			return result;
+		}
+		
+	return null;
+};
 
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);
 
@@ -652,7 +666,7 @@ const GLANCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
 
 const TAP_TIMING = Sign.createTiming(0.2, 0.1, 0.09, 0.07, 0.06, 0.05, 0.3);
 
-signs.empty = Sign.keyframed(
+const REST_SIGN = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
 );
 
@@ -703,6 +717,8 @@ signs.Small = signs.Big.backward;
 signs.More = signs.Big
 	.spun(Math.PI / 2)
 	.Start.is.withDistance(PALM_HEIGHT)
+	.Left.is.yaw(-0.5, false)
+	.Right.is.yaw(0.5, false)
 	.End(sign => sign
 		.withDistance(ARM_LENGTH)
 		.raise(HAND_LENGTH)
@@ -754,13 +770,13 @@ signs.Love = Sign.simple({
 	.After.is.away(PALM_HEIGHT)
 	.withTiming(SETTLE_TIMING);
 
-signs.Have = signs.Love.both;
-
+signs.Have = signs.Love.both
+	.withDistance(0)
+	.Right.is.away(PALM_THICKNESS);
+	
 signs.Keep = signs.Have
 	.Start.is.away(HAND_LENGTH * 2)
-	.withDistance(-PALM_HEIGHT)
-	.yaw(0.5)
-	.Right.is.away(PALM_THICKNESS);
+	.yaw(0.5);
 
 signs.Feel = signs.Love
 	.Then.as(Sign.simple({
@@ -774,7 +790,7 @@ signs.Sense = signs.Feel.withHandShape(HandPosition.CLAW);
 
 signs.Like = signs.Small.start
 	.Then.as(Sign.of(
-		signs.Feel.end.swap.across,
+		signs.Feel.end.swap.across.away(HAND_LENGTH),
 		signs.Love.end
 	))
 	.withTiming(SETTLE_TIMING);
@@ -822,7 +838,9 @@ signs.Just = signs.Want.both
 	.withDistance(PALM_HEIGHT)
 	.at(FRONT)
 	.raise(HAND_LENGTH);
-signs.Close = Sign.heldUp(HandPosition.PINCH, Math.PI / 2);
+signs.Close = Sign.heldUp(HandPosition.PINCH, 1.4)
+	.pitch(-0.4)
+	.yaw(0.2);
 signs.Far = Sign.heldUp(HandPosition.UNPINCH, Math.PI / 2);
 signs.One = Sign.heldUp(HandPosition.NUMBER_1);
 signs.To = Sign.heldUp(HandPosition.NUMBER_2);
@@ -921,7 +939,7 @@ signs.Possessive = signs.I
 	.yaw(-0.1)
 	.raise(PALM_HEIGHT);
 
-signs.PossessedObject = signs.Possessive
+signs.Possessed = signs.Possessive
 	.Then.is.withHandShape(HandPosition.NUMBER_1);
 
 { // [Know] signs
@@ -933,8 +951,10 @@ signs.PossessedObject = signs.Possessive
 			pointer: new Vector3(-1, -0.5, -0.3),
 			toElbow: bent(-1)
 		},
-		[onHead(new Vector3(0.4, -0.3, 0.2), 1.6)]
-	).withTiming(GESTURE_TIMING);
+		[onHead(new Vector3(0.4, -0.3, 0.2), 1.7)]
+	)
+		.After.is.pitch(-0.3)
+		.withTiming(SWING_TIMING);
 
 	signs.Autism = signs.Think.both;
 
@@ -1170,7 +1190,10 @@ signs.Take = Sign.simple({
 
 signs.Get = signs.Take.turnOver.withHandShape(HandPosition.CUP);
 signs.Give = signs.Get.backward;
-signs.Put = signs.Take.backward;
+signs.Put = signs.Take
+	.backward
+	.arc(Vector3.up, 2)
+	.withTiming(SOLID_SWEEP_TIMING);
 signs.Learn = Sign.of(signs.Get, signs.Know).withTiming(GROW_TIMING);
 signs.Teach = Sign.of(signs.Give, signs.Know).withTiming(GROW_TIMING);
 
@@ -1554,11 +1577,23 @@ signs.So = signs.With
 	.pitch(0.7)
 	.roll(-0.5)
 	.further(HAND_LENGTH)
-	.Then.Right.is.across
-	.both
-	.Left.End.is.turn
-	.Left.Start.is.raise(KNUCKLE_WIDTH * 2)
-	.Right.is.raise(PALM_HEIGHT);
+	.Left(sign => sign
+		.raise(KNUCKLE_WIDTH * 2)
+		.ArcFrom(Vector3.right, 1.5)(sign => sign
+			.inward(PALM_HEIGHT)
+			.raise(PALM_HEIGHT)
+			.unturn
+		)
+	)
+	.Right.is.raise(PALM_HEIGHT)
+	.All(sign => sign
+		.Left.End.ArcTo(Vector3.down, 1).as(sign.right.across.swap.turn)
+	)
+	.Right.is.move(Vector3.x(-PALM_HEIGHT))
+	.Right.Then(sign => sign
+		.move(Vector3.x(-PALM_HEIGHT))
+	)
+	.withTiming(SWEEP_TIMING);
 
 signs.Place = Sign.simple({
 	position: NEAR_CIRCLE.at(-0.6),
@@ -1937,7 +1972,7 @@ signs.Through = signs.In
 		.withTiming(SWEEP_TIMING);
 
 	[signs.Man, signs.Person, signs.Woman, signs.People] = [signs.He, signs.SingularThey, signs.She, signs.PluralThey]
-		.map(sign => sign.Then.is.withHandShape(HandPosition.CLAP));
+		.map(sign => sign.End.is.withHandShape(HandPosition.CLAP));
 }
 
 { // [Way]
@@ -1986,7 +2021,8 @@ signs.Choose = signs.With
 	.Then.as(signs.With.start)
 	.withHandShape(HandPosition.CUP)
 	.unturn
-	.Then.Left.ArcTo(Vector3.up, 1).is.across;
+	.Then.Left.ArcTo(Vector3.up, 1).is.across
+	.Then.is.all;
 
 signs.Work = signs.No
 	.both
@@ -2001,7 +2037,8 @@ signs.Similar = signs.Same
 	.Then.is.swap
 	.further(HAND_LENGTH)
 	.withHandShape(HandPosition.FLAT)
-	.repeat(2);
+	.repeat(2)
+	.for(1);
 
 // wrong timing
 signs.Exact = signs.Same
@@ -2060,7 +2097,8 @@ signs.Sign = signs.How
 	.for(1);
 
 signs.Word = signs.Sign
-	.withHandShape(HandPosition.CUP);
+	.withHandShape(HandPosition.CUP)
+	.pitch(-0.4);
 
 signs.Degree = signs.A
 	.turn
@@ -2241,7 +2279,8 @@ signs.Best = signs.More
 		.yaw(0.5, false)
 		.End(sign => sign
 			.turnOver
-			.thumbward(-HAND_LENGTH)
+			.lower(PALM_HEIGHT)
+			.inward(HAND_LENGTH)
 		)
 	)
 	.End.is.withHandShape(HandPosition.CLAP)
