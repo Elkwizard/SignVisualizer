@@ -2385,3 +2385,6 @@ signs.Ape = signs.Feel
 		.Left(order([1, 5, 3, 2, 4, 2, 0, 1]))
 		.Right(order([0, 2, 1, 4, 2, 5, 1, 0]));
 }
+
+signs.Often = signs.Of
+	.End.is.withHandShape(HandPosition.NUMBER_5);
