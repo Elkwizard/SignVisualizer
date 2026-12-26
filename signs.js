@@ -2359,3 +2359,29 @@ signs.Try = signs.With
 	}))
 	.repeat(2, sign => sign.rawBackward)
 	.for(0.5);
+
+signs.Call = signs.Hear
+	.withHandShape(HandPosition.PHONE)
+	.turn
+	.outward(PALM_HEIGHT)
+	.yaw(0.5);
+
+signs.Ape = signs.Feel
+	.end.turn
+	.withHandShape(HandPosition.CUP)
+	.inward(HAND_LENGTH)
+	.pitch(-0.7)
+	.both
+	.away(-TORSO_THICKNESS / 2);
+
+{ // [Type]
+	const order = nums => sign => sign.to(
+		...nums
+			.map(i => sign => sign.withHandShape(HandPosition[`TAP_${i}`]))
+	);
+
+	signs.Type = signs.Same
+		.turnOver
+		.Left(order([1, 5, 3, 2, 4, 2, 0, 1]))
+		.Right(order([0, 2, 1, 4, 2, 5, 1, 0]));
+}

@@ -191,6 +191,13 @@ HandPosition.FOLD = completeHandShape({
 	fingerBends: [0.2, 0.2, 0.2, 0.2],
 	thumbExtension: 0.5,
 });
+HandPosition.PHONE = completeHandShape({
+	...HandPosition.UNPINCH,
+	fingerBends: [0.9, 0.85, 0.8, 0],
+	baseFingerBends: [1, 1, 1, 0],
+	thumbExtension: 0.3,
+	splay: 1
+})
 
 const finger = (baseAngle, angle, ...lengths) => {
 	let point = Vector3.zero;
