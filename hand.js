@@ -197,7 +197,7 @@ HandPosition.PHONE = completeHandShape({
 	baseFingerBends: [1, 1, 1, 0],
 	thumbExtension: 0.3,
 	splay: 1
-})
+});
 
 const finger = (baseAngle, angle, ...lengths) => {
 	let point = Vector3.zero;

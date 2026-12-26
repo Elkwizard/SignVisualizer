@@ -3,6 +3,11 @@
 
 <head>
 	<meta charset="UTF-8">
+	<script>
+		document.addEventListener("wheel", e => {
+			e.stopImmediatePropagation();
+		});
+	</script>
 	<script src="https://elkwizard.github.io/Hengine/Package/Engine/Manage/HengineLoader.js?3d"></script>
 	<!-- <script src="G:/My Drive/Desktop/Hengine/Hengine/Package/Engine/Manage/HengineLoader.js?3d"></script> -->
 	<link href="styles.css" rel="stylesheet">

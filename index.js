@@ -1,4 +1,5 @@
 title = `Sign Pictures`;
+canvas.scalingMode = ScalingMode.STRETCH;
 
 const $ = query => document.querySelector(query);
 const $$ = query => [...document.querySelectorAll(query)];
