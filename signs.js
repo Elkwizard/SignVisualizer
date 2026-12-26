@@ -990,7 +990,7 @@ signs.Very = Sign.simple({
 		return Sign.keyframed(
 			{ hand: HandPosition.NUMBER_1 },
 			[
-				rest,
+				{ ...rest, roll },
 				{
 					pointer: dir,
 					ease: overshoot,
@@ -1024,10 +1024,9 @@ signs.Very = Sign.simple({
 	signs.There = toss(new Vector3(0.1, 1, 0.7), 0, DOWN);
 	signs.PluralThere = signs.There.withHandShape(HandPosition.NUMBER_2);
 
-	signs.Here = toss(new Vector3(0.1, 1, 0.1), 0, {
-		...DOWN,
-		pointer: new Vector3(0.2, 0.5, 1)
-	});
+	signs.Here = signs.No
+		.withHandShape(HandPosition.NUMBER_1)
+		.pitch(1);
 }
 
 signs.Let = signs.More
@@ -1571,7 +1570,7 @@ signs.Place = Sign.simple({
 	.withTiming(SWEEP_TIMING);
 
 signs.Happen = signs.Take
-	.swap.across.lower(HAND_LENGTH)
+	.swap.across
 	.arc(Vector3.left, 1)
 	.End.ArcTo(Vector3.forward, 2).as(signs.Place.end)
 	.withHandShape(HandPosition.CLAW)
