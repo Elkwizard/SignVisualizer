@@ -147,7 +147,7 @@ HandPosition.UNPINCH = completeHandShape({
 	fingerBends: [0, 0.85, 0.8, 0.7],
 	baseFingerBends: [0, 1, 1, 1],
 	thumbBend: 0,
-	thumbExtension: 1,
+	thumbExtension: 0.7,
 	thumbAngle: -0.5
 });
 HandPosition.MITTEN = completeHandShape({
@@ -179,6 +179,18 @@ for (let i = 0; i <= 5; i++) {
 		thumbBend: i === 5 ? TAPPED : 0
 	});
 }
+HandPosition.UNFOLD = completeHandShape({
+	thumbExtension: 0.7,
+	thumbBend: 0,
+	baseThumbBend: 1
+});
+HandPosition.FOLD = completeHandShape({
+	...HandPosition.UNFOLD,
+	thumbExtension: 0.5,
+	baseFingerBends: [0.7, 0.7, 0.7, 0.7],
+	fingerBends: [0.2, 0.2, 0.2, 0.2],
+	thumbExtension: 0.5,
+});
 
 const finger = (baseAngle, angle, ...lengths) => {
 	let point = Vector3.zero;

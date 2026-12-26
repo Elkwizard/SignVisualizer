@@ -125,6 +125,13 @@ class SignAspects {
 		"Swap",
 		sign => new Sign(sign.rightFrames, sign.leftFrames),
 	);
+	static RAW_BACKWARD = Aspect.involution(
+		"RawBackward",
+		sign => new Sign(
+			sign.leftFrames.toReversed(),
+			sign.rightFrames.toReversed()
+		)
+	);
 	static BACKWARD = Aspect.involution(
 		"Backward",
 		sign => {
@@ -586,6 +593,9 @@ class Sign extends SignAspects {
 				out: i === frames.length - 1 ? durations.at(-1) : durations[i + 1] / 2
 			}));
 		};
+	}
+	static createFnTiming(fn) {
+		return (...frames) => Sign.createTiming(...fn(frames.length))(...frames);
 	}
 	static createArcTiming(start, middle, end) {
 		return (...frames) => {
@@ -1094,6 +1104,7 @@ signs.Who = Sign.simple({
 }).withTiming(GESTURE_TIMING);
 
 signs.Subject = signs.Who.withHandShape(HandPosition.NUMBER_1);
+signs.Subjects = signs.Who.withHandShape(HandPosition.NUMBER_2);
 
 signs.Which = signs.Subject
 	.lower(PALM_HEIGHT + KNUCKLE_WIDTH * 2)
@@ -2284,3 +2295,67 @@ signs.Write = signs.No
 		.pitch(-0.15)
 		.withTiming(TAP_TIMING);
 }
+
+signs.Talk = signs.Say
+	.start
+	.turnOver
+	.withHandShape(HandPosition.UNFOLD)
+	.roll(0.6)
+	.yaw(0.1)
+	.Then.is.withHandShape(HandPosition.FOLD)
+	.withTiming(SWING_TIMING);
+
+// wrong timing
+signs.Play = signs.With
+	.start
+	.withHandShape(HandPosition.QUOTE)
+	.withDistance(HAND_LENGTH)
+	.pitch(0.2)
+	.Left.is.roll(0.3)
+	.Then.is.swap
+	.repeat(3)
+	.for(1);
+
+signs.Die = signs.Subject
+	.yaw(1.1)
+	.pitch(0.5)
+	.lower(PALM_HEIGHT + KNUCKLE_WIDTH)
+	.Then.is.move(Vector3.x(HAND_LENGTH + PALM_HEIGHT))
+	.withTiming(SWING_TIMING);
+
+signs.Fun = Sign.heldUp(HandPosition.FLAT, Math.PI / 2)
+	.Then(sign => sign
+		.pitch(0.3, false)
+		.roll(0.4)
+		.palmward(-PALM_HEIGHT)
+		.withHandShape(HandPosition.CUP)
+	)
+	.Start(sign => sign
+		.pitch(-0.4, false)
+		.roll(-0.4)
+		.palmward(PALM_HEIGHT)
+	)
+	.both
+	.Left.is.backward
+	.return
+	.withTiming(Sign.evenTiming);
+
+signs.Try = signs.With
+	.end
+	.withHandShape(HandPosition.CUP)
+	.further(PALM_HEIGHT)
+	.ArcTo(Vector3.forward, 1).as(
+		signs.How
+			.withHandShape(HandPosition.NUMBER_5)
+			.raise(HAND_LENGTH)
+	)
+	.with({ ease: Interpolation.linear })
+	.withTiming(Sign.createFnTiming(n => {
+		const times = [0.4];
+		for (let i = 0; i < n; i++)
+			times.push((i + 1) / n);
+		times[n] *= 2;
+		return times;
+	}))
+	.repeat(2, sign => sign.rawBackward)
+	.for(0.5);
