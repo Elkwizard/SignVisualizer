@@ -645,7 +645,7 @@ const getSignName = sign => {
 			return result;
 		}
 		
-	return null;
+	return "unknown";
 };
 
 const GESTURE_TIMING = Sign.createTiming(0.3, 0.7);

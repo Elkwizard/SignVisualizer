@@ -17,7 +17,26 @@ const create = (tag, cls, text = "") => {
 const ALL_EXISTING_SIGNS = ["TakeWord","Hyponym","Hypernym","Synonym","ReverseRoles","Negation","Store","Load","Tense","Quote","PhoneticQuote","Ordinal","Occurrences","Possessive","PossessedObject","Adverbify","Subject","Object","Degree","Characteristic","The","A","Some","It","That","Those","This","These","PluralThey","He","SingularThey","She","People","Man","Person","Woman","Way","Thing","Amount","Total","Microwave","Sign","Word","Back","Time","House","Place","Reason","Mind","Autism","Ape","Part","All","Any","Every","Each","Many","Much","Both","Neither","Either","Good","Bad","Better","Best","Hard","Easy","Real","Left","Right","Up","Down","Big","Small","Long","Short","Happy","Sad","Nice","Mean","Kind","New","Old","Even","Odd","Able","Lone","Fast","Slow","Full","Exact","Fun","Yes","No","Not","As","Again","Then","Just","Very","So","Here","There","There","Ever","Over","Under","Around","Through","Above","Below","In","Out","On","Off","With","About","By","At","Of","From","Between","To","For","More","Less","Most","Least","Similar","Close","Far","Same","Enough","Day","Night","Week","Month","Second","Minute","Hour","Year","Now","Before","After","Ready","Yet","Until","Still","Next","Previous","Want","Need","Think","Know","Remember","Forget","Get","Give","Take","Put","Can","May","Should","Would","Say","Have","Love","Go","Come","Be","Make","Miss","Fail","Do","Like","Learn","Design","Believe","Feel","Try","Consider","Work","Choose","Use","Keep","Ask","Tell","Wonder","Bet","Look","Send","Hope","Wish","Guess","Sense","Help","Happen","Listen","Leave","See","Write","Type","Read","Talk","Sleep","Call","Die","Stop","Break","Play","If","Else","Cause","And","Or","But","True","False","Than","Who","What","When","Where","Why","How","Which"];
 console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 
-let selectedSign = signs.Best;
+const padSign = sign => Sign.sequence([
+	REST_SIGN.for(0.5),
+	sign,
+	REST_SIGN.for(0.5)
+]);
+
+const signSentence = sentence => {
+	return Sign.sequence(
+		sentence.split(" ").map(x => signs[x].Then.is.all)
+	).All(sign => sign.for(sign.duration * 0.7));
+};
+
+const presentSign = sign => {
+	if (typeof sign === "function")
+		sign = Sign.sequence(Array.dim(3).map((_, i) => sign(i + 1)));
+
+	return padSign(sign);
+};
+
+let selectedSign = signSentence("Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
 
 for (const sign of Object.values(signs)) {
 	const button = create("li", "sign", getSignName(sign));
@@ -27,23 +46,9 @@ for (const sign of Object.values(signs)) {
 	$("#signs").appendChild(button);
 }
 
-const padSign = sign => Sign.sequence([
-	REST_SIGN.for(0.5),
-	sign,
-	REST_SIGN.for(0.5)
-]);
-
-const presentSign = sign => {
-	if (typeof sign === "function")
-		sign = Sign.sequence(Array.dim(3).map((_, i) => sign(i + 1)));
-
-	return padSign(sign);
-};
-
-const TIME = 100;
-
 scene.camera.position = new Vector3(0, -3, 60);
 scene.camera.direction = Vector3.backward;
+scene.camera.lens.uvBox = new Rect(0.3, 0, 0.7, 1);
 
 const circles = [
 	[SMALL_CIRCLE, Color.SKY_BLUE],
@@ -103,6 +108,9 @@ const debugSign = sign => {
 			.filter(frame => !frame.default)
 			.map(frame => frame.position)
 			.map(pos => left ? reflect.times(pos) : pos);
+
+		if (arc.length > 30)
+			return;
 
 		arc = arc.filter((point, i) => {
 			const next = arc[(i + 1) % arc.length];
