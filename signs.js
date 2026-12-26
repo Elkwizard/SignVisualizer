@@ -958,8 +958,8 @@ signs.PossessedObject = signs.Possessive
 	).withTiming(GLANCE_TIMING);
 
 	signs.Believe = signs.Know.start
-		.Then.as(signs.Love.end)
-		.withTiming(SETTLE_TIMING);
+		.ArcTo(Vector3.forward, 1.4).as(signs.Love.end)
+		.withTiming(SOLID_SWEEP_TIMING);
 
 	signs.Hard = signs.Know
 		.end
