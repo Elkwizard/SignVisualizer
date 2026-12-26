@@ -1740,6 +1740,7 @@ signs.Use = signs.Help
 		.withHandShape(HandPosition.FLAT)
 		.turn
 	)
+	.Then.is.all
 	.for(1);
 
 // wrong timing
