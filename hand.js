@@ -163,27 +163,22 @@ HandPosition.WEAK_POINT = completeHandShape({
 	splay: 1,
 	fingerBends: [0.3, 1, 1, 1]
 });
-HandPosition.ONE = completeHandShape({
-	splay: 1,
-	fingerBends: [0, 1, 1, 1]
-});
-HandPosition.TWO = completeHandShape({
-	splay: 1,
-	fingerBends: [0, 0, 1, 1]
-});
-HandPosition.THREE = completeHandShape({
-	splay: 1,
-	fingerBends: [0, 0, 0, 1]
-});
-HandPosition.FOUR = completeHandShape({
-	splay: 1,
-	fingerBends: [0, 0, 0, 0]
-});
-HandPosition.FIVE = completeHandShape({
-	splay: 1,
-	fingerBends: [0, 0, 0, 0],
-	thumbBend: 0,
-});
+for (let i = 0; i <= 5; i++) {
+	HandPosition[`NUMBER_${i}`] = completeHandShape({
+		splay: 1,
+		fingerBends: Array.dim(4).map((_, j) => j < i ? 0 : 1),
+		thumbBend: i === 5 ? 0 : undefined
+	});
+	
+	const TAPPED = 0.2;
+	const tapBends = Array.dim(4).map((_, j) => 3 - j < i ? TAPPED : 0);
+	HandPosition[`TAP_${i}`] = completeHandShape({
+		splay: 1,
+		fingerBends: tapBends,
+		thumbBend: 0,
+		thumbBend: i === 5 ? TAPPED : 0
+	});
+}
 
 const finger = (baseAngle, angle, ...lengths) => {
 	let point = Vector3.zero;

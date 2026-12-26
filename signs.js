@@ -310,12 +310,20 @@ class Sign extends SignAspects {
 			right(...this.rightFrames)
 		);
 	}
-	withMotion(sign) {
-		const onlyMotion = frame => ({ position: frame.position });
-		return this.withFrames(
-			sign.rightFrames.map(onlyMotion),
-			sign.leftFrames.map(onlyMotion)
+	withPartial(sign, ...keys) {
+		const partial = frame => Object.fromEntries(
+			keys.map(key => [key, frame[key]])
 		);
+		return this.withFrames(
+			sign.rightFrames.map(partial),
+			sign.leftFrames.map(partial)
+		);
+	}
+	withMotion(sign) {
+		return this.withPartial(sign, "position");
+	}
+	withPose(sign) {
+		return this.withPartial(sign, "position", "pointer", "roll");
 	}
 	withFrames(framesRight, framesLeft = framesRight) {
 		const combine = (curr, rest) => {
@@ -632,6 +640,8 @@ const BOUNCE_TIMING = Sign.createTiming(0.15, 0.15, 0.4, 0.3);
 const DOUBLE_STRIKE_TIMING = Sign.createTiming(0.2, 0.2, 0.2, 0.4);
 const GLANCE_TIMING = Sign.createTiming(0.15, 0.15, 0.2, 0.5);
 
+const TAP_TIMING = Sign.createTiming(0.2, 0.1, 0.09, 0.07, 0.06, 0.05, 0.3);
+
 signs.empty = Sign.keyframed(
 	{}, Sign.createTiming(0.5, 0.5)(DEFAULT_POSE)
 );
@@ -804,19 +814,19 @@ signs.Just = signs.Want.both
 	.raise(HAND_LENGTH);
 signs.Close = Sign.heldUp(HandPosition.PINCH, Math.PI / 2);
 signs.Far = Sign.heldUp(HandPosition.UNPINCH, Math.PI / 2);
-signs.One = Sign.heldUp(HandPosition.ONE);
-signs.To = Sign.heldUp(HandPosition.TWO);
-signs.For = Sign.heldUp(HandPosition.FOUR);
+signs.One = Sign.heldUp(HandPosition.NUMBER_1);
+signs.To = Sign.heldUp(HandPosition.NUMBER_2);
+signs.For = Sign.heldUp(HandPosition.NUMBER_4);
 signs.Even = Sign.composite(
 	Sign.heldUp(HandPosition.FIST, Math.PI),
-	Sign.heldUp(HandPosition.TWO, Math.PI),
-	Sign.heldUp(HandPosition.FOUR, Math.PI)
+	Sign.heldUp(HandPosition.NUMBER_2, Math.PI),
+	Sign.heldUp(HandPosition.NUMBER_4, Math.PI)
 ).both;
 signs.Odd = Sign.composite(
 	Sign.heldUp(HandPosition.FIST, Math.PI),
-	Sign.heldUp(HandPosition.ONE, Math.PI),
-	Sign.heldUp(HandPosition.THREE, Math.PI),
-	Sign.heldUp(HandPosition.FIVE, Math.PI)
+	Sign.heldUp(HandPosition.NUMBER_1, Math.PI),
+	Sign.heldUp(HandPosition.NUMBER_3, Math.PI),
+	Sign.heldUp(HandPosition.NUMBER_5, Math.PI)
 ).both;
 
 signs.It = Sign.heldUp(HandPosition.CROSSED);
@@ -883,7 +893,7 @@ signs.I = Sign.simple({
 signs.You = Sign.simple({
 	position: SHOULDER,
 	pointer: new Vector3(-0.2, 0.1, 1),
-	hand: HandPosition.ONE
+	hand: HandPosition.NUMBER_1
 })
 	.outward(FORE_ARM_LENGTH)
 	.withTiming(GESTURE_TIMING),
@@ -902,7 +912,7 @@ signs.Possessive = signs.I
 	.raise(PALM_HEIGHT);
 
 signs.PossessedObject = signs.Possessive
-	.Then.is.withHandShape(HandPosition.ONE);
+	.Then.is.withHandShape(HandPosition.NUMBER_1);
 
 { // [Know] signs
 	const knowDir = new Vector3(0.4, -0.6, 0.4);
@@ -951,7 +961,7 @@ signs.PossessedObject = signs.Possessive
 
 	signs.Easy = signs.Hard
 		.End(sign => sign
-			.withHandShape(HandPosition.FIVE)
+			.withHandShape(HandPosition.NUMBER_5)
 			.palmward(KNUCKLE_WIDTH * 2)
 		);
 }
@@ -968,7 +978,7 @@ signs.Very = Sign.simple({
 { // [This] signs
 	const toss = ({ normalized: dir }, roll, rest) => {
 		return Sign.keyframed(
-			{ hand: HandPosition.ONE },
+			{ hand: HandPosition.NUMBER_1 },
 			[
 				rest,
 				{
@@ -990,10 +1000,10 @@ signs.Very = Sign.simple({
 	};
 
 	signs.This = toss(new Vector3(0.2, -1, -0.7), -Math.PI, UP);
-	signs.These = signs.This.withHandShape(HandPosition.TWO);
+	signs.These = signs.This.withHandShape(HandPosition.NUMBER_2);
 
 	signs.That = toss(new Vector3(0.5, -1, 0.7), 0.5, UP);
-	signs.Those = signs.That.withHandShape(HandPosition.TWO);
+	signs.Those = signs.That.withHandShape(HandPosition.NUMBER_2);
 
 	const DOWN = {
 		...UP,
@@ -1002,7 +1012,7 @@ signs.Very = Sign.simple({
 	};
 
 	signs.There = toss(new Vector3(0.1, 1, 0.7), 0, DOWN);
-	signs.PluralThere = signs.There.withHandShape(HandPosition.TWO);
+	signs.PluralThere = signs.There.withHandShape(HandPosition.NUMBER_2);
 
 	signs.Here = toss(new Vector3(0.1, 1, 0.1), 0, {
 		...DOWN,
@@ -1050,7 +1060,7 @@ signs.Many = signs.Thing
 	.Left.is.turnOver
 	.withHandShape(HandPosition.FIST)
 	.closer(PALM_WIDTH / 2)
-	.Then(sign => sign.both.withHandShape(HandPosition.FIVE))
+	.Then(sign => sign.both.withHandShape(HandPosition.NUMBER_5))
 	.withTiming(SWING_TIMING);
 
 signs.Much = signs.Many
@@ -1069,21 +1079,21 @@ signs.Hope = signs.Thing
 	.Then.as(signs.No
 		.both
 		.roll(2.5)
-		.withHandShape(HandPosition.FIVE)
+		.withHandShape(HandPosition.NUMBER_5)
 	)
 	.withTiming(SWING_TIMING);
 
 signs.Consider = signs.Hope.end.away(-HAND_LENGTH).pitch(-1);
 
 signs.Who = Sign.simple({
-	hand: HandPosition.FIVE,
+	hand: HandPosition.NUMBER_5,
 	position: FRONT_OF_FACE,
 	pointer: new Vector3(0, -1, 0.2),
 	roll: Math.PI,
 	toElbow: bent(0.4)
 }).withTiming(GESTURE_TIMING);
 
-signs.Subject = signs.Who.withHandShape(HandPosition.ONE);
+signs.Subject = signs.Who.withHandShape(HandPosition.NUMBER_1);
 
 signs.Which = signs.Subject
 	.lower(PALM_HEIGHT + KNUCKLE_WIDTH * 2)
@@ -1160,7 +1170,7 @@ signs.Go = Sign.keyframed(
 	arc(NEAR_CIRCLE.at(0.6), SHOULDER_CIRCLE.at(1), Vector3.down, 1, ({ along, t }) => ({
 		pointer: along,
 		toElbow: bent(0.4 * (1 - t), 0.3 * (1 - t)),
-		hand: lerp(HandPosition.FIST, HandPosition.FIVE, t),
+		hand: lerp(HandPosition.FIST, HandPosition.NUMBER_5, t),
 	}))
 ).withTiming(SWING_TIMING);
 
@@ -1203,7 +1213,7 @@ signs.Every = Sign.simple(arc(
 	const pointTo = location => Sign.simple(arc(
 		HELD_UP, location, Vector3.up, 1,
 		({ out }) => ({
-			hand: HandPosition.ONE,
+			hand: HandPosition.NUMBER_1,
 			pointer: out
 		})
 	)).inward(PALM_HEIGHT).withTiming(Sign.createArcTiming(0.3, 0.2, 0.1));
@@ -1312,7 +1322,7 @@ signs.Object = Sign.composite(
 		]);
 
 	[signs.Next, signs.Previous] = [signs.After, signs.Before].map(sign => sign
-		.Left.is.withHandShape(HandPosition.ONE)
+		.Left.is.withHandShape(HandPosition.NUMBER_1)
 	);
 
 	[signs.New, signs.Old] = [signs.After, signs.Before].map(sign => sign
@@ -1432,7 +1442,7 @@ signs.Make = signs.With
 
 signs.Help = signs.Make
 	.Left(sign => sign
-		.withHandShape(HandPosition.TWO)
+		.withHandShape(HandPosition.NUMBER_2)
 		.roll(-1.4)
 		.yaw(-0.3)
 		.End(sign => sign
@@ -1488,7 +1498,7 @@ signs.Would = signs.Not
 signs.At = signs.Thing
 	.Right.is.withHandShape(HandPosition.FLAT)
 	.Left(sign => sign
-		.withHandShape(HandPosition.ONE)
+		.withHandShape(HandPosition.NUMBER_1)
 		.pitch(Math.PI / 2)
 		.raise(PALM_HEIGHT + KNUCKLE_WIDTH * 3)
 		.palmward(-KNUCKLE_WIDTH * 2)
@@ -1568,13 +1578,7 @@ signs.But = signs.Place
 
 signs.Number = (n, both = false) => {
 	if (n <= 5)
-		return Sign.heldUp([
-			HandPosition.ONE,
-			HandPosition.TWO,	
-			HandPosition.THREE,	
-			HandPosition.FOUR,	
-			HandPosition.FIVE
-		][n - 1])
+		return Sign.heldUp(HandPosition[`NUMBER_${n}`])
 			.If(both)(sign => sign
 				.both
 				.Left.is.withHandShape(HandPosition.FIST)
@@ -1697,7 +1701,7 @@ signs.Else = signs.If
 	.ArcTo(Vector3.forward, 1.5)(sign => sign
 		.at(BY_SIDE)
 		.pitch(Math.PI, false)
-		.withHandShape(HandPosition.FIVE)
+		.withHandShape(HandPosition.NUMBER_5)
 	)
 	.withTiming(SOLID_SWEEP_TIMING);
 
@@ -2000,7 +2004,7 @@ signs.Exact = signs.Same
 
 signs.Part = signs.Yes
 	.both
-	.withHandShape(HandPosition.ONE)
+	.withHandShape(HandPosition.NUMBER_1)
 	.raise(HAND_LENGTH)
 	.pitch(0.5)
 	.roll(-0.5)
@@ -2028,7 +2032,7 @@ signs.Read = signs.Tense
 	.withTiming(GROW_TIMING);
 
 signs.See = signs.Who
-	.withHandShape(HandPosition.TWO)
+	.withHandShape(HandPosition.NUMBER_2)
 	.away(PALM_HEIGHT)
 	.lower(KNUCKLE_WIDTH * 3)
 	.Then.is.roll(-3.1)
@@ -2038,7 +2042,7 @@ signs.See = signs.Who
 signs.Sign = signs.How
 	.start
 	.unturn
-	.withHandShape(HandPosition.FIVE)
+	.withHandShape(HandPosition.NUMBER_5)
 	.raise(PALM_HEIGHT)
 	.Then.is.roll(0.4)
 	.repeat(2)
@@ -2257,3 +2261,26 @@ signs.Write = signs.No
 	.roll(0.5)
 	.pitch(0.3)
 	.for(1);
+
+{ // tap
+	const tap = sign => {
+		sign = sign.End.is.withHandShape(HandPosition.TAP_0);
+		for (let i = 1; i <= 5; i++)
+			sign = sign.Then.is.withHandShape(HandPosition[`TAP_${i}`]);
+		return sign;
+	};
+
+	signs.As = signs.Have.end.right
+		.at(signs.Have.end.center)
+		.away(KNUCKLE_WIDTH * 1.5)
+		.All(tap)
+		.withTiming(TAP_TIMING);
+	
+	signs.Remember = signs.Know
+		.end
+		.All(tap)
+		.palmward(KNUCKLE_WIDTH)
+		.inward(KNUCKLE_WIDTH * 3)
+		.pitch(-0.15)
+		.withTiming(TAP_TIMING);
+}
