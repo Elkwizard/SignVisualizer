@@ -114,7 +114,7 @@ intervals.continuous(time => {
 		let currRenderedSign = renderedSign;
 		let currSign = sign;
 
-		if (false) for (const { name, sign, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
+		for (const { name, sign, renderedSign, dimension, position, screen: { x, y } } of allSigns) {
 			const rect = new Rect(x, y, cellSize, cellSize);
 			ui.draw(Color.BLACK).text(Font.Arial20, name, x + 4, y + 4);
 			ui.stroke(Color.BLACK).rect(rect);
