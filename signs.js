@@ -718,7 +718,7 @@ signs.Less = signs.More.backward;
 
 [signs.Most, signs.Least] = [signs.More, signs.Less]
 	.map(sign => sign
-		.End.is.withHandShape(HandPosition.FIST)
+		.End.is.withHandShape(HandPosition.CLAP)
 		.withTiming(SWING_TIMING)
 	);
 
@@ -1739,6 +1739,14 @@ signs.Good = signs.Who
 
 signs.Bad = signs.Good.backward;
 
+signs.Better = signs.More
+	.Left(sign => sign
+		.start
+		.yaw(-0.5)
+	)
+	.Left.ArcTo(Vector3.up, 1).as(signs.Good.end.swap)
+	.withTiming(SWEEP_TIMING);
+
 signs.Happy = signs.A
 	.withHandShape(HandPosition.PINCH)
 	.turnOver
@@ -1914,7 +1922,7 @@ signs.Through = signs.In
 		.withTiming(SWEEP_TIMING);
 
 	[signs.Man, signs.Person, signs.Woman, signs.People] = [signs.He, signs.SingularThey, signs.She, signs.PluralThey]
-		.map(sign => sign.Then.is.withHandShape(HandPosition.FIST));
+		.map(sign => sign.Then.is.withHandShape(HandPosition.CLAP));
 }
 
 { // [Way]
@@ -2035,6 +2043,9 @@ signs.Sign = signs.How
 	.Then.is.roll(0.4)
 	.repeat(2)
 	.for(1);
+
+signs.Word = signs.Sign
+	.withHandShape(HandPosition.CUP);
 
 signs.Degree = signs.A
 	.turn
@@ -2190,3 +2201,59 @@ signs.Lone = signs.Tense
 	.After.is.move(Vector3.x(HAND_LENGTH))
 	.After.is.swap
 	.withTiming(DOUBLE_STRIKE_TIMING);
+
+signs.Break = signs.With
+	.end
+	.raise(HAND_LENGTH)
+	.After(sign => sign
+		.unturn
+		.withDistance(PALM_HEIGHT)
+		.raise(KNUCKLE_WIDTH * 3)
+	)
+	.withTiming(FOLLOW_THROUGH_TIMING);
+
+signs.Best = signs.More
+	.Left(sign => sign
+		.yaw(-0.5, false)
+		.turn
+		.End.as(
+			signs.Good
+				.swap.end
+				.thumbward(HAND_LENGTH)
+		)
+	)
+	.Right(sign => sign
+		.yaw(0.5, false)
+		.End(sign => sign
+			.turnOver
+			.thumbward(-HAND_LENGTH)
+		)
+	)
+	.End.is.withHandShape(HandPosition.CLAP)
+	.arc(Vector3.left, 2)
+	.withTiming(SWING_TIMING);
+
+signs.Microwave = signs.Small
+	.end
+	.yaw(-1.4)
+	.away(HAND_LENGTH)
+	.raise(HAND_LENGTH)
+	.spun(Vector3.y(0.4))
+	.All(sign => sign
+		.Left.is.spun(Vector3.y(0.6), sign)
+	)
+	.ArcTo(Vector3.right, 2).is.swap
+	.withTiming(Sign.createArcTiming(0.1, 0.9, 0.1));
+
+signs.Write = signs.No
+	.swap
+	.withHandShape(HandPosition.CONE)
+	.Then.is.thumbward(HAND_LENGTH + PALM_HEIGHT)
+	.withTiming(Sign.createTiming(0.2, 0.6, 0.2))
+	.repeat(3, sign => sign
+		.inward(PALM_HEIGHT)
+		.End.is.thumbward(-PALM_HEIGHT)
+	)
+	.roll(0.5)
+	.pitch(0.3)
+	.for(1);

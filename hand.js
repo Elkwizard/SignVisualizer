@@ -86,6 +86,11 @@ HandPosition.FIST = completeHandShape({
 	baseFingerBends: [1, 1, 1, 1],
 	thumbBend: 1
 });
+HandPosition.CLAP = completeHandShape({
+	...HandPosition.FIST,
+	baseFingerBends: [1.6, 1.6, 1.6, 1.6],
+	fingerBends: [0.2, 0.2, 0.2, 0.2],
+});
 HandPosition.QUOTE = completeHandShape({
 	...HandPosition.FIST,
 	fingerBends: [0.5, 0.5, 0.8, 0.7],
