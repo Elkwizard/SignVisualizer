@@ -1,20 +1,6 @@
 title = `Sign Pictures`;
 canvas.scalingMode = ScalingMode.STRETCH;
 
-const $ = query => document.querySelector(query);
-const $$ = query => [...document.querySelectorAll(query)];
-const create = (tag, cls, text = "") => {
-	const result = document.createElement(tag);
-	result.className = cls;
-	if (Array.isArray(text)) {
-		for (const child of text)
-			result.append(child);
-	} else {
-		result.textContent = text;
-	}
-	return result;
-}
-
 const ALL_EXISTING_SIGNS = ["TakeWord","Hyponym","Hypernym","Synonym","ReverseRoles","Negation","Store","Load","Tense","Quote","PhoneticQuote","Ordinal","Occurrences","Possessive","PossessedObject","Adverbify","Subject","Object","Degree","Characteristic","The","A","Some","It","That","Those","This","These","PluralThey","He","SingularThey","She","People","Man","Person","Woman","Way","Thing","Amount","Total","Microwave","Sign","Word","Back","Time","House","Place","Reason","Mind","Autism","Ape","Part","All","Any","Every","Each","Many","Much","Both","Neither","Either","Good","Bad","Better","Best","Hard","Easy","Real","Left","Right","Up","Down","Big","Small","Long","Short","Happy","Sad","Nice","Mean","Kind","New","Old","Even","Odd","Able","Lone","Fast","Slow","Full","Exact","Fun","Yes","No","Not","As","Again","Then","Just","Very","So","Here","There","There","Ever","Over","Under","Around","Through","Above","Below","In","Out","On","Off","With","About","By","At","Of","From","Between","To","For","More","Less","Most","Least","Similar","Close","Far","Same","Enough","Day","Night","Week","Month","Second","Minute","Hour","Year","Now","Before","After","Ready","Yet","Until","Still","Next","Previous","Want","Need","Think","Know","Remember","Forget","Get","Give","Take","Put","Can","May","Should","Would","Say","Have","Love","Go","Come","Be","Make","Miss","Fail","Do","Like","Learn","Design","Believe","Feel","Try","Consider","Work","Choose","Use","Keep","Ask","Tell","Wonder","Bet","Look","Send","Hope","Wish","Guess","Sense","Help","Happen","Listen","Leave","See","Write","Type","Read","Talk","Sleep","Call","Die","Stop","Break","Play","If","Else","Cause","And","Or","But","True","False","Than","Who","What","When","Where","Why","How","Which"];
 console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 
@@ -32,20 +18,107 @@ const signSentence = sentence => {
 
 const presentSign = sign => {
 	if (typeof sign === "function")
-		sign = Sign.sequence(Array.dim(3).map((_, i) => sign(i + 1)));
+		return Sign.sequence(Array.dim(3).map((_, i) => sign(i + 1)));
 
-	return padSign(sign);
+	return sign;
 };
 
 let selectedSign = signSentence("Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
 
-for (const sign of Object.values(signs)) {
-	const button = create("li", "sign", getSignName(sign));
-	button.addEventListener("mouseenter", () => {
-		selectedSign = sign;
+const SEARCH_PIXEL_SIZE = 7;
+const SEARCH_PEN_RADIUS = 20;
+
+let search = {
+	active: false,
+	grid: null,
+	canvas: null
+};
+
+const startSearch = () => {
+	if (search.active) return;
+	search = {
+		active: true,
+		canvas: new Frame(width, height),
+		grid: Array.dim(width / SEARCH_PIXEL_SIZE, height / SEARCH_PIXEL_SIZE)	
+			.fill(false)
+	};
+};
+
+const getPoseHands = ({ left, right }) => {
+	const result = [];
+	if (!right.default)
+		result.push(new Sphere(right.position, PALM_HEIGHT));
+	if (!left.default)
+		result.push(new Sphere(reflect.times(left.position), PALM_HEIGHT));
+	return result;
+};
+
+const getSignHands = (sign, sampleRate = 10) => {
+	const sampleCount = Math.floor(sampleRate * Math.max(1, sign.duration));
+	return Array.dim(sampleCount)
+		.map((_, i) => sign.sample(sign.duration * i / (sampleCount - 1)))
+		.flatMap(getPoseHands);
+};
+
+const matchSign = (sign, rays) => {
+	const hands = getSignHands(sign);
+
+	const intersectedHands = new Set();
+	const intersectedRays = new Set();
+
+	for (const ray of rays) {
+		const hit = Geometry.rayCast(...ray, hands);
+		if (!hit) continue;
+		intersectedHands.add(hit.hitShape);
+		intersectedRays.add(ray);
+	}
+
+	const rayRate = intersectedRays.size / rays.length;
+	const handRate = intersectedHands.size / hands.length;
+
+	return rayRate * handRate;
+};
+
+const runSearch = () => {
+	const rays = [];
+	search.grid.forEach((v, x, y) => {
+		if (!v) return;
+
+		const loc = new Vector2(x, y).plus(0.5).times(SEARCH_PIXEL_SIZE);
+		const ro = scene.camera.position;
+		const rd = scene.camera.lens.getViewDirection(loc);
+
+		rays.push([ro, rd]);
 	});
-	$("#signs").appendChild(button);
-}
+
+	const matches = Object.values(signs)
+		.map(sign => {
+			const presentedSign = presentSign(sign);
+			const scoreA = matchSign(presentedSign, rays);
+			const scoreB = matchSign(presentedSign.swap, rays);
+			const score = Math.max(scoreA, scoreB);
+			return { sign, score };
+		})
+		.sort((a, b) => b.score - a.score)
+		.filter(sign => sign.score);
+
+	// ui.textMode = TextMode.TOP_LEFT;
+	// ui.draw(Color.BLACK).text(Font.Arial20, matches.map(m => `${getSignName(m.sign)}: ${m.score}`).join("\n"), width * 0.4, 10);
+
+	return matches
+		.map(match => match.sign);
+};
+
+const stopSearch = () => {
+	if (!search.active) return;
+	search.active = false;
+
+	return runSearch();
+};
+
+
+setupUI();
+
 
 scene.camera.position = new Vector3(0, -3, 60);
 scene.camera.direction = Vector3.backward;
@@ -171,8 +244,13 @@ intervals.continuous(time => {
 		// 	}
 		// }
 		
-		const renderedSign = presentSign(selectedSign);
-		renderedSign.draw((time - lastSwitchTime) % renderedSign.duration);
+		const presentedSign = presentSign(selectedSign);
+		const renderedSign = padSign(presentedSign);
+		const pose = renderedSign.sample((time - lastSwitchTime) % renderedSign.duration);
+		if (pose) drawBody(pose);
+
+		// for (const hand of getSignHands(presentedSign))
+		// 	renderer.draw(Color.BLUE).sphere(hand);
 
 		debugSign(selectedSign);
 
@@ -195,6 +273,32 @@ intervals.continuous(time => {
 				.replace("#", "1, 2, 3"),
 			width - 10, 10
 		);
+
+		if (search.active) {
+			ui.save();
+			ui.alpha = 0.3;
+			ui.image(Texture.grayScale(search.grid.map(x => +x))).rect(0, 0, search.canvas.width, search.canvas.height);
+			// ui.image(search.canvas).default(0, 0);
+			ui.restore();
+
+			const pen = new Circle(mouse.screen, SEARCH_PEN_RADIUS);
+			ui.stroke(Color.BLACK).circle(pen);
+			if (mouse.pressed("Left")) {
+				search.canvas.renderer.draw(Color.RED).circle(pen);
+				
+				const cellCenter = pen.position.over(SEARCH_PIXEL_SIZE);
+				const cellRadius = pen.radius / SEARCH_PIXEL_SIZE;
+				for (let ox = -cellRadius; ox <= cellRadius; ox++)
+				for (let oy = -cellRadius; oy <= cellRadius; oy++) {
+					if (ox ** 2 + oy ** 2 > cellRadius ** 2)
+						continue;
+					const x = Math.floor(cellCenter.x + ox);
+					const y = Math.floor(cellCenter.y + oy);
+					if (x in search.grid && y in search.grid[x])
+						search.grid[x][y] = true;
+				}
+			}
+		}
 
 		// for (let n = 0; n < 2; n++) {
 		// 	for (const [circle, color] of circles) {

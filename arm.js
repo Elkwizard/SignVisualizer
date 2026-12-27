@@ -11,7 +11,7 @@ const UPPER_ARM_COLOR = Color.WHITE; //PURPLE
 // analytically solved the elbow constraint
 
 const arm = (shoulder, wrist) => {
-	renderer.stroke(Color.ORANGE, 0.2).arrow(wrist.position, wrist.position.plus(wrist.toElbow.times(5)));
+	// renderer.stroke(Color.ORANGE, 0.2).arrow(wrist.position, wrist.position.plus(wrist.toElbow.times(5)));
 
 	const trueWrist = getWristPosition(wrist);
 	const optimalElbow = trueWrist.plus(wrist.toElbow.times(FORE_ARM_LENGTH));

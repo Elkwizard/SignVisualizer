@@ -97,7 +97,7 @@ const HELD_UP = REST_ELBOW.minus(Vector3.y(FORE_ARM_LENGTH + HAND_LENGTH));
 
 const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
 
-const drawBody = (leftArm, rightArm) => {
+const drawBody = ({ left: leftArm, right: rightArm }) => {
 	const torso = Prism.fromDimensions(
 		SHOULDER_WIDTH, TORSO_HEIGHT, TORSO_THICKNESS
 	).move(Vector3.y(TORSO_HEIGHT / 2));

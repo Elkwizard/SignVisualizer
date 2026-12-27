@@ -3,11 +3,7 @@
 
 <head>
 	<meta charset="UTF-8">
-	<script>
-		document.addEventListener("wheel", e => {
-			e.stopImmediatePropagation();
-		});
-	</script>
+	<script src="ui.js"></script>
 	<script src="https://elkwizard.github.io/Hengine/Package/Engine/Manage/HengineLoader.js?3d"></script>
 	<!-- <script src="G:/My Drive/Desktop/Hengine/Hengine/Package/Engine/Manage/HengineLoader.js?3d"></script> -->
 	<link href="styles.css" rel="stylesheet">
@@ -15,8 +11,12 @@
 
 <body>
 	<nav id="menu">
-		<h1>Signs, as decided</h1>
-		<ul id="signs"></ul>
+		<header>
+			<h1 id="title">Signs, as decided</h1>
+			<button id="startSearch">✏️ Search</button>
+			<button id="stopSearch">🔎 Go!</button>
+		</header>
+		<main id="signs"></main>
 	</nav>
 	<script>
 		new HengineLoadingStructure()

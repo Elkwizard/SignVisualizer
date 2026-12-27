@@ -505,7 +505,7 @@ class Sign extends SignAspects {
 	arc(...args) {
 		return this.start.ArcTo(...args).as(this.end);
 	}
-	draw(time) {
+	sample(time) {
 		const sample = (hand, left) => samplePose(hand, time, pose => ({
 			...pose,
 			wrist: getSimpleWristInfo(transformWrist(
@@ -514,9 +514,14 @@ class Sign extends SignAspects {
 		}));
 		const left = sample(this.leftFrames, true);
 		const right = sample(this.rightFrames, false);
-
+		return left && right ? { left, right } : null;
+	}
+	draw(time) {
 		if (left && right)
 			drawBody(left, right);
+	}
+	toString() {
+		return getSignName(this);
 	}
 	static of({ leftFrames }, { rightFrames }) {
 		return new Sign(leftFrames, rightFrames);
@@ -1429,6 +1434,7 @@ signs.Object = Sign.composite(
 		.Then.Left.is.thumbward(HAND_LENGTH)
 		.withTiming(SWING_TIMING);
 
+	// wrong timing
 	signs.When = signs.What
 		.Then.as(
 			signs.Now
