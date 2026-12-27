@@ -277,8 +277,8 @@ intervals.continuous(time => {
 		if (search.active) {
 			ui.save();
 			ui.alpha = 0.3;
-			ui.image(Texture.grayScale(search.grid.map(x => +x))).rect(0, 0, search.canvas.width, search.canvas.height);
-			// ui.image(search.canvas).default(0, 0);
+			// ui.image(Texture.grayScale(search.grid.map(x => +x))).rect(0, 0, search.canvas.width, search.canvas.height);
+			ui.image(search.canvas).default(0, 0);
 			ui.restore();
 
 			const pen = new Circle(mouse.screen, SEARCH_PEN_RADIUS);
