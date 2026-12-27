@@ -24,6 +24,7 @@ const presentSign = sign => {
 };
 
 let selectedSign = signSentence("Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
+// let selectedSign = Object.values(signs).at(-1);
 
 const SEARCH_PIXEL_SIZE = 7;
 const SEARCH_PEN_RADIUS = 20;
@@ -177,14 +178,13 @@ const debugSign = sign => {
 	if (typeof sign === "function")
 		sign = sign(1);
 
+	if (sign.duration > 5) return;
+
 	const debugArm = (arm, left, color) => {
 		let arc = arm.rightFrames
 			.filter(frame => !frame.default)
 			.map(frame => frame.position)
 			.map(pos => left ? reflect.times(pos) : pos);
-
-		if (arc.length > 30)
-			return;
 
 		arc = arc.filter((point, i) => {
 			const next = arc[(i + 1) % arc.length];
