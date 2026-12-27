@@ -451,6 +451,8 @@ class Sign extends SignAspects {
 		return Sign.composite(...this.applyChanges(changes));
 	}
 	chained(previous) {
+		if (this.flags.has(Flag.POSITIONAL))
+			return this;
 		return this.move(previous.end.center.minus(this.start.center));
 	}
 	repeat(n = 1, f = sign => sign) {
@@ -868,19 +870,10 @@ signs.Like = signs.Small.start
 signs.Full = signs.Feel.end
 	.All(sign => sign.at(sign.both.center));
 
-signs.Do = signs.Same
-	.Then(sign => sign
-		.turnOver
-		.withHandShape(HandPosition.CUP)
-		.pitch(-2.5)
-		.roll(1.2)
-		.at(NECK)
-		.thumbward(-HAND_LENGTH)
-		.closer(PALM_HEIGHT)
-		.pitch(-0.4)
-		.yaw(0.3)
-	)
-	.withTiming(Sign.createTiming(0.1, 0.3, 0.6));
+signs.Do = Sign.heldUp(HandPosition.CUP, 1.4)
+	.onHead(new Vector3(1, 0.7, 1), 2)
+	.pitch(-0.8, false)
+	.both;
 
 signs.Not = signs.Same
 	.turnOver
