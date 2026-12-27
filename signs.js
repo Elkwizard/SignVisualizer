@@ -843,6 +843,7 @@ signs.Just = signs.Want.both
 	.withDistance(PALM_HEIGHT)
 	.at(FRONT)
 	.raise(HAND_LENGTH);
+signs.SimpleJust = Sign.heldUp(HandPosition.CIRCLE, Math.PI / 2);
 signs.Close = Sign.heldUp(HandPosition.PINCH, 1.4)
 	.pitch(-0.4)
 	.yaw(0.2);
@@ -863,7 +864,14 @@ signs.Odd = Sign.composite(
 ).both;
 
 signs.It = Sign.heldUp(HandPosition.CROSSED);
-signs.Be = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
+signs.SimpleBe = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
+signs.Be = Sign.of(
+	Sign.heldUp(HandPosition.CURVE, Math.PI / 2).swap,
+	signs.SimpleBe
+)
+	.withDistance(KNUCKLE_WIDTH * 3)
+	.away(HAND_LENGTH)
+	.Left.is.lower(KNUCKLE_WIDTH);
 
 signs.Back = Sign.simple({
 	position: onChest(-0.8, -1.4, 20),
@@ -1285,13 +1293,20 @@ signs.Can = Sign.of(
 ).Then.Left.is.pitch(-1.3);
 
 signs.Able = signs.Can
-	.Right.is.outward(HAND_LENGTH)
-	.Left.is.lower(KNUCKLE_WIDTH * 2);
+	.Right(sign => sign
+		.outward(HAND_LENGTH)
+		.roll(-0.7)
+	)
+	.Left.is.lower(KNUCKLE_WIDTH * 2)
+	.move(Vector3.x(HAND_LENGTH))
+	.spun(Vector3.y(0.3))
+	.away(PALM_HEIGHT);
 
-signs.Object = Sign.composite(
-	signs.Able.Right.is.start,
-	signs.Thing
-);
+signs.Object = signs.Able
+	.Right.is.start
+	.Left.End.is.pitch(0.5)
+	.All(sign => sign.Then.as(signs.Thing.at(sign.center)))
+	.withTiming(SWING_TIMING);
 
 { // [Cause] signs
 	signs.Cause = signs.Same
@@ -1515,7 +1530,7 @@ signs.Negation = signs.By
 signs.ReverseRoles = signs.More
 	.start
 	.withDistance(HAND_LENGTH)
-	.ArcTo(Vector3.right, 3).is.spun(Math.PI)
+	.ArcTo(Vector3.right, 3).is.swap
 	.withTiming(SWEEP_TIMING);
 
 signs.Should = Sign.simple({
@@ -1612,11 +1627,17 @@ signs.Place = Sign.simple({
 
 signs.Happen = signs.Take
 	.swap.across
+	.lower(PALM_HEIGHT)
+	.End.is.away(-HAND_LENGTH)
 	.arc(Vector3.left, 1)
-	.End.ArcTo(Vector3.forward, 2).as(signs.Place.end)
+	.End.ArcTo(Vector3.forward, 2).as(
+		signs.Place
+			.end
+			.raise(HAND_LENGTH)
+	)
 	.withHandShape(HandPosition.CLAW)
 	.withTiming(SWEEP_TIMING)
-	.for(0.5);
+	.for(0.8);
 	
 signs.But = signs.Place
 	.at(FRONT)
@@ -2433,3 +2454,39 @@ signs.Ape = signs.Feel
 
 signs.Often = signs.Of
 	.End.is.withHandShape(HandPosition.NUMBER_5);
+
+signs.Into = signs.In
+	.Then.Right.is.withHandShape(HandPosition.NUMBER_2);
+
+signs.Cool = signs.Short
+	.end
+	.at(onHead(new Vector3(0, 0.2, 1), 1))
+	.ArcFrom(Vector3.forward, 1.5)(sign => sign
+		.lower(HAND_LENGTH)
+		.away(HAND_LENGTH)
+	)
+	.withTiming(SWING_TIMING);
+
+signs.Eat = signs.Who
+	.withHandShape(HandPosition.CUP)
+	.yaw(1.1)
+	.inward(KNUCKLE_WIDTH * 4)
+	.raise(KNUCKLE_WIDTH * 2)
+	.After(sign => sign
+		.withHandShape(HandPosition.FLAT)
+		.palmward(-PALM_HEIGHT)
+	)
+	.withTiming(SETTLE_TIMING);
+
+signs.Drink = signs.Eat
+	.end.unturn
+	.withHandShape(HandPosition.CURVE)
+	.raise(KNUCKLE_WIDTH * 3)
+	.away(KNUCKLE_WIDTH * 2)
+	.inward(KNUCKLE_WIDTH * 2)
+	.ArcFrom(Vector3.forward, 1.5)(sign => sign
+		.turn
+		.at(FRONT)
+		.raise(HAND_LENGTH + PALM_HEIGHT)
+	)
+	.withTiming(SWING_TIMING);
