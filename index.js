@@ -128,8 +128,10 @@ const compareCurves = (obs, exp) => {
 	let scaleDelta, angleDelta = 0;
 	if (stillObs && stillExp) {
 		scaleDelta = 0;
-	} else if (stillObs || stillExp) {
+	} else if (stillObs && !stillExp) {
 		scaleDelta = Math.abs(obs.totalLength - exp.totalLength) / 50;
+	} else if (!stillObs && stillExp) {
+		return 0;
 	} else {
 		angleDelta = compare((a, b) => Geometry.signedAngularDist(a.angle, b.angle));
 		scaleDelta = compare((a, b) => {
