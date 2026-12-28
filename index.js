@@ -6,14 +6,17 @@ console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 
 const padSign = sign => Sign.sequence([
 	REST_SIGN.for(0.5),
-	sign,
+	sign.PureThen.is.all,
 	REST_SIGN.for(0.5)
 ]);
 
 const signSentence = sentence => {
 	return Sign.sequence(
-		sentence.split(" ").map(x => signs[x].Then.is.all)
-	).All(sign => sign.for(sign.duration * 0.7));
+		sentence.split(" ").map(x => {
+			const sign = signs[x];
+			return sign.for(sign.duration * 0.7).PureThen.is.for(0.2)
+		})
+	);
 };
 
 const presentSign = sign => {
@@ -23,25 +26,26 @@ const presentSign = sign => {
 	return sign;
 };
 
-let selectedSign = signSentence("Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
+let selectedSign = signSentence("What Be The Over All Thing I Be Try Now Tense To Do Here Good Ask Object I Just Want People To Get That Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
 // let selectedSign = Object.values(signs).at(-1);
 
-const SEARCH_PIXEL_SIZE = 7;
-const SEARCH_PEN_RADIUS = 20;
+const SEARCH_PATH_GRANULARITY = 10;
 
 let search = {
 	active: false,
-	grid: null,
-	canvas: null
+	left: null,
+	right: null,
+	activePath: null
 };
 
 const startSearch = () => {
 	if (search.active) return;
+	const left = [];
 	search = {
 		active: true,
-		canvas: new Frame(width, height),
-		grid: Array.dim(width / SEARCH_PIXEL_SIZE, height / SEARCH_PIXEL_SIZE)	
-			.fill(false)
+		right: [],
+		left,
+		activePath: left
 	};
 };
 
@@ -54,57 +58,136 @@ const getPoseHands = ({ left, right }) => {
 	return result;
 };
 
-const getSignHands = (sign, sampleRate = 10) => {
+const getSignPaths = (sign, sampleRate = 10) => {
 	const sampleCount = Math.floor(sampleRate * Math.max(1, sign.duration));
-	return Array.dim(sampleCount)
-		.map((_, i) => sign.sample(sign.duration * i / (sampleCount - 1)))
-		.flatMap(getPoseHands);
+	const poses = Array.dim(sampleCount)
+		.map((_, i) => sign.sample(sign.duration * i / (sampleCount - 1)));
+	
+	const getHandPath = (hand, getPosition) => {
+		return poses
+			.filter(pose => !pose[hand].default)
+			.map(pose => {
+				const point = getPosition(pose[hand].position);
+				return scene.camera.lens.project(point);
+			});
+	};
+	return {
+		left: getHandPath("left", position => reflect.times(position)),
+		right: getHandPath("right", position => position)
+	};
 };
 
-const matchSign = (sign, rays) => {
-	const hands = getSignHands(sign);
+const resample = (curve, samples) => {
+	if (samples === 1)
+		return [Vector2.avg(curve[0], curve.at(-1))];
 
-	const intersectedHands = new Set();
-	const intersectedRays = new Set();
+	const lengths = curve.slice(1).map((p, i) => Vector2.dist(p, curve[i]));
+	const totalLength = Number.sum(lengths);
+	const stepSize = totalLength / (samples - 1);
+	
+	let accumulatedLength = 0;
+	const points = [curve[0]];
+	for (let i = 0; i < lengths.length; i++) {
+		const start = curve[i];
+		const end = curve[i + 1];
+		const length = lengths[i];
 
-	for (const ray of rays) {
-		const hit = Geometry.rayCast(...ray, hands);
-		if (!hit) continue;
-		intersectedHands.add(hit.hitShape);
-		intersectedRays.add(ray);
+		if (length.equals(0)) continue;
+
+		accumulatedLength += length;
+		
+		while (accumulatedLength > stepSize - Operable.EPSILON) {
+			accumulatedLength -= stepSize;
+			const t = accumulatedLength / length;
+			points.push(Vector2.lerp(end, start, t));
+		}
 	}
 
-	const rayRate = intersectedRays.size / rays.length;
-	const handRate = intersectedHands.size / hands.length;
+	while (points.length < samples)
+		points.push(curve.at(-1));
 
-	return rayRate * handRate;
+	return { totalLength, lengths, points };
+};
+
+const compareCurves = (obs, exp) => {
+	const allow = (error, range, degree) => 1 / (1 + Math.max(Math.abs(error) / range - 1, 0)) ** degree;
+
+	const compare = diff => Number.avg(
+		obs.points
+			.slice(1)
+			.map((v, i) => Math.abs(diff(
+				v.minus(obs.points[i]),
+				exp.points[i + 1].minus(exp.points[i])
+			)))
+	);
+
+	const shift = Vector2.avg(exp.points).minus(Vector2.avg(obs.points));
+
+	const stillObs = obs.totalLength.equals(0);
+	const stillExp = exp.totalLength.equals(0);
+	let scaleDelta, angleDelta = 0;
+	if (stillObs && stillExp) {
+		scaleDelta = 0;
+	} else if (stillObs || stillExp) {
+		scaleDelta = Math.abs(obs.totalLength - exp.totalLength) / 50;
+	} else {
+		angleDelta = compare((a, b) => Geometry.signedAngularDist(a.angle, b.angle));
+		scaleDelta = compare((a, b) => {
+			const e = 0.01;
+			const magA = a.mag;
+			const magB = b.mag;
+			return 1 - (magA / (e + magB) + magB / (e + magA)) / 2;
+		});
+	}
+	
+	const scaleError = allow(scaleDelta, 0.2, 2);
+	const angleError = allow(angleDelta, 0.2, 5);
+	const shiftError = allow(shift.mag, 50, 4) * allow(shift.mag, 0.1, 0.001);
+  
+	return scaleError * angleError * shiftError;
+};
+
+const matchHand = (exp, obs) => {
+	if (!exp.length && !obs.length) return 0;
+	if (!exp.length || !obs.length) return -Infinity;
+
+	const samples = Math.max(exp.length, obs.length);
+
+	obs = resample(obs, samples);
+	exp = resample(exp, samples);
+
+	return compareCurves(obs, exp);
+};
+
+const matchSign = (sign, paths) => {
+	const { left, right } = getSignPaths(sign);
+
+	const leftScore = matchHand(left, paths.left);
+	const rightScore = matchHand(right, paths.right);
+
+	return (leftScore + rightScore) / 2;
 };
 
 const runSearch = () => {
-	const rays = [];
-	search.grid.forEach((v, x, y) => {
-		if (!v) return;
-
-		const loc = new Vector2(x, y).plus(0.5).times(SEARCH_PIXEL_SIZE);
-		const ro = scene.camera.position;
-		const rd = scene.camera.lens.getViewDirection(loc);
-
-		rays.push([ro, rd]);
-	});
-
 	const matches = Object.values(signs)
 		.map(sign => {
 			const presentedSign = presentSign(sign);
-			const scoreA = matchSign(presentedSign, rays);
-			const scoreB = matchSign(presentedSign.swap, rays);
-			const score = Math.max(scoreA, scoreB);
+			const swappedSign = presentedSign.swap;
+			const swappedSearch = { right: search.left, left: search.right };
+			
+			const score = Math.max(
+				matchSign(presentedSign, search),
+				matchSign(swappedSign, search),
+				matchSign(presentedSign, swappedSearch),
+				matchSign(swappedSign, swappedSearch)
+			);
 			return { sign, score };
 		})
 		.sort((a, b) => b.score - a.score)
-		.filter(sign => sign.score);
+		// .filter(sign => sign.score > 0);
 
 	// ui.textMode = TextMode.TOP_LEFT;
-	// ui.draw(Color.BLACK).text(Font.Arial20, matches.map(m => `${getSignName(m.sign)}: ${m.score}`).join("\n"), width * 0.4, 10);
+	// ui.draw(Color.BLACK).text(Font.Arial20, matches.map(m => `${getSignName(m.sign)}: ${m.score}`).join("\n"), width * 0.5, 10);
 
 	return matches
 		.map(match => match.sign);
@@ -121,9 +204,9 @@ const stopSearch = () => {
 setupUI();
 
 
-scene.camera.position = new Vector3(0, -3, 60);
+const VIEW_CENTER = new Vector3(0, 7, 0);
 scene.camera.direction = Vector3.backward;
-scene.camera.lens.uvBox = new Rect(0.3, 0, 0.7, 1);
+scene.camera.position = VIEW_CENTER.minus(scene.camera.direction.times(60));
 
 const circles = [
 	[SMALL_CIRCLE, Color.SKY_BLUE],
@@ -131,10 +214,6 @@ const circles = [
 	[SHOULDER_CIRCLE, Color.LIME],
 	[NEAR_CIRCLE, Color.MAGENTA]
 ];
-
-// const sign = Sign.sequence(
-// 	"the same thing".split(" ").map(word => signs[word.capitalize()])
-// );
 
 // const cellSize = Math.sqrt((width * height) / allSigns.length) * 0.9;
 const signPlane = new Plane(Vector3.forward, 0);
@@ -208,6 +287,11 @@ let lastSign = REST_SIGN;
 let lastSwitchTime = 0;
 
 intervals.continuous(time => {
+	{ // update lens viewport
+		const x = $("#menu").getBoundingClientRect().width / innerWidth;
+		scene.camera.lens.uvBox = new Rect(x, 0, 1 - x, 1);
+	}
+
 	renderer.drawThrough(scene.camera, () => {
 		scene.camera.position.z += Math.sign(mouse.wheelDelta) * 5;
 		renderer.light(Color.GRAY).ambient();
@@ -249,9 +333,6 @@ intervals.continuous(time => {
 		const pose = renderedSign.sample((time - lastSwitchTime) % renderedSign.duration);
 		if (pose) drawBody(pose);
 
-		// for (const hand of getSignHands(presentedSign))
-		// 	renderer.draw(Color.BLUE).sphere(hand);
-
 		debugSign(selectedSign);
 
 		if (lastSign !== selectedSign) {
@@ -260,11 +341,20 @@ intervals.continuous(time => {
 
 		lastSign = selectedSign;
 
-		if (keyboard.pressed("r")) {
-			const distance = scene.camera.position.mag;
-			scene.camera.direction.rotateXZ(0.03);
-			scene.camera.position = scene.camera.direction.times(-distance);
-		}
+		const changeDirection = change => {
+			const distance = Vector3.dist(scene.camera.position, VIEW_CENTER);
+			scene.camera.direction = change(scene.camera.direction);
+			scene.camera.position = VIEW_CENTER.minus(scene.camera.direction.times(distance));
+		};
+
+		if (keyboard.pressed("r"))
+			changeDirection(dir => dir.rotatedXZ(0.03));
+		
+		if (keyboard.pressed("u"))
+			changeDirection(dir => dir.rotatedYZ(0.03));
+
+		if (keyboard.pressed("s"))
+			changeDirection(() => Vector3.backward);
 
 		ui.textMode = TextMode.TOP_RIGHT;
 		ui.draw(Color.BLACK).text(
@@ -275,29 +365,40 @@ intervals.continuous(time => {
 		);
 
 		if (search.active) {
-			ui.save();
-			ui.alpha = 0.3;
-			// ui.image(Texture.grayScale(search.grid.map(x => +x))).rect(0, 0, search.canvas.width, search.canvas.height);
-			ui.image(search.canvas).default(0, 0);
-			ui.restore();
+			const drawPath = (color, path) => {
+				if (path.length) ui.draw(color).circle(path[0], 4);
+				ui.stroke(color, 2).connector(path);
+				if (path.length >= 2)
+					ui.stroke(color, 2).arrow(path.at(-2), path.at(-1));
+			};
+			drawPath(Color.RED, search.left);
+			drawPath(Color.LIME, search.right);
 
-			const pen = new Circle(mouse.screen, SEARCH_PEN_RADIUS);
-			ui.stroke(Color.BLACK).circle(pen);
-			if (mouse.pressed("Left")) {
-				search.canvas.renderer.draw(Color.RED).circle(pen);
-				
-				const cellCenter = pen.position.over(SEARCH_PIXEL_SIZE);
-				const cellRadius = pen.radius / SEARCH_PIXEL_SIZE;
-				for (let ox = -cellRadius; ox <= cellRadius; ox++)
-				for (let oy = -cellRadius; oy <= cellRadius; oy++) {
-					if (ox ** 2 + oy ** 2 > cellRadius ** 2)
-						continue;
-					const x = Math.floor(cellCenter.x + ox);
-					const y = Math.floor(cellCenter.y + oy);
-					if (x in search.grid && y in search.grid[x])
-						search.grid[x][y] = true;
+			const point = mouse.screen.get();
+			ui.stroke(Color.BLACK).circle(point, 5);
+			ui.draw(Color.BLACK).circle(point, 2);
+
+			if (scene.camera.lens.viewport.containsPoint(point)) {
+				if (mouse.justPressed("Left"))
+					search.activePath.splice(0, Infinity);
+	
+				if (mouse.pressed("Left")) {
+					const last = search.activePath.at(-1);
+					if (!last || Vector2.dist(last, point) > SEARCH_PATH_GRANULARITY)
+						search.activePath.push(point);
+				}
+	
+				if (mouse.justReleased("Left"))
+					search.activePath = search.activePath === search.left ? search.right : search.left;
+	
+				if (keyboard.justPressed("Escape") || mouse.justPressed("Right")) {
+					search.left = [];
+					search.right = [];
+					search.activePath = search.right;
 				}
 			}
+
+			// runSearch();
 		}
 
 		// for (let n = 0; n < 2; n++) {
