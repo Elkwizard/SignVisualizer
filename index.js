@@ -131,7 +131,7 @@ const compareCurves = (obs, exp) => {
 	} else if (stillObs && !stillExp) {
 		scaleDelta = Math.abs(obs.totalLength - exp.totalLength) / 50;
 	} else if (!stillObs && stillExp) {
-		return 0;
+		return -Infinity;
 	} else {
 		angleDelta = compare((a, b) => Geometry.signedAngularDist(a.angle, b.angle));
 		scaleDelta = compare((a, b) => {
@@ -186,7 +186,7 @@ const runSearch = () => {
 			return { sign, score };
 		})
 		.sort((a, b) => b.score - a.score)
-		// .filter(sign => sign.score > 0);
+		.filter(sign => sign.score > 0);
 
 	// ui.textMode = TextMode.TOP_LEFT;
 	// ui.draw(Color.BLACK).text(Font.Arial20, matches.map(m => `${getSignName(m.sign)}: ${m.score}`).join("\n"), width * 0.5, 10);
