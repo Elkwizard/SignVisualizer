@@ -55,13 +55,17 @@ HandPosition.TUCKED_THUMB = completeHandShape({
 	baseThumbBend: 1,
 	thumbExtension: 0
 });
-HandPosition.CURVE = completeHandShape({
+HandPosition.TIGHT_CURVE = completeHandShape({
 	splay: -0.3,
 	fingerBends: [0.6, 0.6, 0.6, 0.3],
 	baseFingerBends: [0.1, 0.1, 0.1, 0.1],
 	thumbBend: 0.8,
 	thumbExtension: 0.8,
 	thumbAngle: -0.5
+});
+HandPosition.CURVE = completeHandShape({
+	...HandPosition.TIGHT_CURVE,
+	fingerBends: [0.4, 0.4, 0.4, 0.3],
 });
 HandPosition.CONE = completeHandShape({
 	splay: -0.5,

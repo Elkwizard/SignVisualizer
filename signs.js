@@ -924,12 +924,13 @@ signs.Odd = Sign.composite(
 signs.It = Sign.heldUp(HandPosition.CROSSED);
 signs.SimpleBe = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
 signs.Be = Sign.of(
-	Sign.heldUp(HandPosition.CURVE, Math.PI / 2).swap,
+	Sign.heldUp(HandPosition.TIGHT_CURVE, Math.PI / 2).swap,
 	signs.SimpleBe
 )
-	.withDistance(KNUCKLE_WIDTH * 3)
+	.withDistance(KNUCKLE_WIDTH * 4)
 	.away(HAND_LENGTH)
-	.Left.is.lower(KNUCKLE_WIDTH);
+	.Left.is.lower(KNUCKLE_WIDTH)
+	.lower(HAND_LENGTH);
 
 signs.Back = Sign.simple({
 	pointer: new Vector3(-0.5, -1, 0.6),
@@ -1105,7 +1106,7 @@ signs.Very = Sign.simple({
 
 	signs.Here = signs.No
 		.withHandShape(HandPosition.NUMBER_1)
-		.pitch(1);
+		.pitch(1.4);
 }
 
 signs.Let = signs.More
@@ -1217,7 +1218,9 @@ signs.Wonder = signs.What
 	.onHead(new Vector3(0, -1, 0.6), 1.4);
 
 signs.Where = signs.Let.right
-	.onHead(new Vector3(0, -0.3, 1), 1.6);
+	.withHandShape(HandPosition.TUCKED_THUMB)
+	.onHead(new Vector3(0, -0.3, 1), 1.25)
+	.yaw(-0.6, false);
 
 signs.Of = signs.Or.start.at(FRONT)
 	.Left.is.turnOver
@@ -1354,7 +1357,8 @@ signs.Object = signs.Able
 	.Right.is.start
 	.Left.End.is.pitch(0.5)
 	.All(sign => sign.Then.as(signs.Thing.at(sign.center)))
-	.withTiming(SWING_TIMING);
+	.withTiming(SWING_TIMING)
+	.for(1.5);
 
 { // [Cause] signs
 	signs.Cause = signs.Same
@@ -1754,6 +1758,7 @@ signs.TakeWord = n => signs.Small
 	.Then(sign => signs.Number(n)
 		.at(sign.right.center)
 		.raise(PALM_HEIGHT)
+		.If(n <= 5).Left.as(sign.left)
 	);
 
 signs.Guess = signs.Same
@@ -1863,7 +1868,8 @@ signs.Good = signs.Who
 	.ArcTo(Vector3.up, 1)(sign => sign
 		.yaw(-1)
 		.raise(HAND_LENGTH)
-	);
+	)
+	.withTiming(SWEEP_TIMING);
 
 signs.Bad = signs.Good.backward;
 
@@ -2245,7 +2251,7 @@ signs.Nice = signs.Able
 	.swap
 	.withHandShape(HandPosition.FLAT)
 	.Right.is.thumbward(PALM_WIDTH)
-	.Left.is.unturn
+	.Left.is.roll(-0.5)
 	.Then.Right.is.thumbward(-HAND_LENGTH * 2)
 	.Right.Start.is.yaw(-0.5)
 	.withTiming(SWING_TIMING);
@@ -2482,7 +2488,7 @@ signs.Try = signs.With
 		return times;
 	}))
 	.repeat(2, sign => sign.rawBackward)
-	.for(0.5);
+	.for(0.8);
 
 signs.Call = signs.Hear
 	.withHandShape(HandPosition.PHONE)
