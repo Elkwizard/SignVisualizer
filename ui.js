@@ -22,9 +22,13 @@ const showSignLists = lists => {
 		const section = create("section");
 		if (name) section.appendChild(create("h2", "", name));
 		section.appendChild(create("ul", "", lists[name].map(sign => {
-			const button = create("li", "sign", getSignName(sign));
+			const button = create("li", "sign", getDualName(sign));
 			button.addEventListener("mouseenter", () => {
-				selectedSign = sign;
+				if (getDual(sign)) {
+					selectedSign = [getPrimaryDual(sign), getSecondaryDual(sign)];
+				} else {
+					selectedSign = [sign];
+				}
 			});
 			return button;
 		})));
@@ -40,14 +44,25 @@ const showSignsBy = criterion => {
 	showSignLists(categories);
 };
 
-const showAllSigns = () => {
+const showCategorizedSigns = () => {
+	const MISC = "Miscellaneous";
+	const categories = { [MISC]: [] };
+	for (const variants of getVariantSets()) {
+		const ordered = [...new Set([...variants].map(getPrimaryDual))];
+		const category = ordered.length > 1 ? getDualName(ordered[0]) : MISC;
+		(categories[category] ??= []).push(...ordered);
+	}
+	showSignLists(categories);
+};
+
+const showAllSigns = () => {	
 	showSignLists({ "": Object.values(signs) });
 };
 
 const setupUI = () => {
-	showAllSigns();
+	showCategorizedSigns();
 
-	$("#title").addEventListener("click", showAllSigns);
+	$("#title").addEventListener("click", showCategorizedSigns);
 
 	const syncSearching = () => document.body.classList.toggle("searching", search.active);
 	$("#startSearch").addEventListener("click", () => {

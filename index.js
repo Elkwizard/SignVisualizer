@@ -6,17 +6,18 @@ console.error(ALL_EXISTING_SIGNS.filter(name => !signs[name]));
 
 const padSign = sign => Sign.sequence([
 	REST_SIGN.for(0.5),
-	sign.PureThen.is.all,
+	sign.PureThen.is.for(0.2),
 	REST_SIGN.for(0.5)
 ]);
 
 const signSentence = sentence => {
-	return Sign.sequence(
-		sentence.split(" ").map(x => {
-			const sign = signs[x];
-			return sign.for(sign.duration * 0.7).PureThen.is.for(0.2)
-		})
-	);
+	const steps = sentence.split(" ").map(x => {
+		const sign = signs[x];
+		const present = sign.PureThen.is.for(0.2);
+		return { sign, present };
+	});
+	selectedSign = steps.map(sign => sign.sign);
+	signPresentation.set(selectedSign, steps.map(sign => sign.present));
 };
 
 const presentSign = sign => {
@@ -26,8 +27,9 @@ const presentSign = sign => {
 	return sign;
 };
 
-let selectedSign = signSentence("What Be The Over All Thing I Be Try Now Tense To Do Here Good Ask Object I Just Want People To Get That Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
-// let selectedSign = Object.values(signs).at(-1);
+const signPresentation = new WeakMap();
+let selectedSign = [Object.values(signs).at(-1)];
+signSentence("What Be The Over All Thing I Be Try Now Tense To Do Here Good Ask Object I Just Want People To Get That Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
 
 const SEARCH_PATH_GRANULARITY = 10;
 
@@ -330,12 +332,28 @@ intervals.continuous(time => {
 		// 	}
 		// }
 		
-		const presentedSign = presentSign(selectedSign);
-		const renderedSign = padSign(presentedSign);
-		const pose = renderedSign.sample((time - lastSwitchTime) % renderedSign.duration);
-		if (pose) drawBody(pose);
+		const toRender = signPresentation.get(selectedSign) ?? selectedSign
+			.map(sign => padSign(presentSign(sign)));
+		const totalDuration = Number.sum(
+			toRender.map(sign => sign.duration)
+		);
+		const relativeTime = (time - lastSwitchTime) % totalDuration;
+		let progress = 0;
+		let activeSign;
+		for (let i = 0; i < toRender.length; i++) {
+			const end = progress + toRender[i].duration;
+			if (relativeTime <= end) {
+				activeSign = i;
+				break;
+			}
+			progress = end;
+		}
+		const pose = Sign.sequence(toRender).sample(relativeTime);
+		if (pose) {
+			drawBody(pose);
+			debugSign(selectedSign[activeSign]);
+		}
 
-		debugSign(selectedSign);
 
 		if (lastSign !== selectedSign) {
 			lastSwitchTime = time;
@@ -361,7 +379,7 @@ intervals.continuous(time => {
 		ui.textMode = TextMode.TOP_RIGHT;
 		ui.draw(Color.BLACK).text(
 			Font.Arial30,
-			getSignName(selectedSign)
+			getSignName(selectedSign[activeSign])
 				.replace("#", "1, 2, 3"),
 			width - 10, 10
 		);
