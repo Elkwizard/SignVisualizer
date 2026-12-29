@@ -969,7 +969,8 @@ use.Just, signs.SimpleJust = Sign.heldUp(HandPosition.CIRCLE, Math.PI / 2);
 signs.Close = Sign.heldUp(HandPosition.PINCH, 1.4)
 	.pitch(-0.4)
 	.yaw(0.2);
-use.Close, signs.Far = Sign.heldUp(HandPosition.UNPINCH, Math.PI / 2);
+signs.Far = dual.Close.withHandShape(HandPosition.UNPINCH)
+	.roll(-0.5);
 signs.One = Sign.heldUp(HandPosition.NUMBER_1);
 signs.To = Sign.heldUp(HandPosition.NUMBER_2);
 signs.For = Sign.heldUp(HandPosition.NUMBER_4);
@@ -1079,7 +1080,7 @@ signs.Possessed = use.Possessive
 		pointer: new Vector3(-1, -0.5, -0.3),
 		toElbow: bent(-1)
 	})
-		.onHead(new Vector3(0.4, -0.3, 0.2), 1.7)
+		.onHead(new Vector3(0.4, -0.3, 0.2), 1.65)
 		.After.is.pitch(-0.3)
 		.withTiming(SWING_TIMING);
 
@@ -1483,15 +1484,16 @@ signs.Object = use.Able
 			time(-1)
 		]);
 		
-	dual.Before, signs.After = use.Now
+	signs.After = dual.Before
 		.Left.is.withFrames([
 			time(-0.3),
 			time(1)
 		]);
 
-	mapDuals(["Next", "Previous"], ["After", "Before"], sign => sign
-		.Left.is.withHandShape(HandPosition.NUMBER_1)
-	);
+	mapDuals(["Next", "Previous"], ["After", "Before"], sign => {
+		use.One;
+		return sign.Left.is.withHandShape(HandPosition.NUMBER_1)
+	});
 
 	mapDuals(["New", "Old"], ["After", "Before"], sign => sign
 		.unturn
