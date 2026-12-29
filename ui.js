@@ -61,7 +61,7 @@ const showCategorizedSigns = () => {
 	const categories = { [MISC]: [] };
 	for (const variants of getVariantSets()) {
 		const ordered = [...new Set([...variants].map(getPrimaryDual))];
-		const category = ordered.length > 1 ? getDualName(ordered[0]) : MISC;
+		const category = ordered.length > 1 ? `Derived from [${getDualName(ordered[0])}]` : MISC;
 		(categories[category] ??= []).push(...ordered);
 	}
 	const sorted = sortObject(categories, ([, a], [, b]) => {
