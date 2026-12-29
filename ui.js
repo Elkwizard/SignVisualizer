@@ -4,7 +4,7 @@ document.addEventListener("wheel", e => {
 
 const $ = query => document.querySelector(query);
 const $$ = query => [...document.querySelectorAll(query)];
-const create = (tag, cls, text = "") => {
+const create = (tag, cls = "", text = "") => {
 	const result = document.createElement(tag);
 	result.className = cls;
 	if (Array.isArray(text)) {
@@ -16,23 +16,35 @@ const create = (tag, cls, text = "") => {
 	return result;
 };
 
-const showSignLists = lists => {
+const sortObject = (object, sort) => {
+	return Object.fromEntries(Object.entries(object).sort(sort));
+};
+
+const showSignLists = (...lists) => {
 	$("#signs").innerHTML = "";
-	for (const name in lists) {
-		const section = create("section");
-		if (name) section.appendChild(create("h2", "", name));
-		section.appendChild(create("ul", "", lists[name].map(sign => {
-			const button = create("li", "sign", getDualName(sign));
-			button.addEventListener("mouseenter", () => {
-				if (getDual(sign)) {
-					selectedSign = [getPrimaryDual(sign), getSecondaryDual(sign)];
-				} else {
-					selectedSign = [sign];
-				}
-			});
-			return button;
-		})));
-		$("#signs").appendChild(section);
+	for (const list of lists) {
+		for (const name in list) {
+			const section = create("section");
+			const signs = list[name];
+			if (name) {
+				const h2 = create("h2", "", name);
+				section.appendChild(h2);
+			}
+			const ul = create("ul");
+			section.appendChild(ul);
+			for (const sign of signs) {
+				const button = create("li", "sign", getDualName(sign));
+				button.addEventListener("mouseenter", () => {
+					if (getDual(sign)) {
+						selectedSign = [getPrimaryDual(sign), getSecondaryDual(sign)];
+					} else {
+						selectedSign = [sign];
+					}
+				});
+				ul.appendChild(button);
+			}
+			$("#signs").appendChild(section);
+		}
 	}
 };
 
@@ -52,7 +64,12 @@ const showCategorizedSigns = () => {
 		const category = ordered.length > 1 ? getDualName(ordered[0]) : MISC;
 		(categories[category] ??= []).push(...ordered);
 	}
-	showSignLists(categories);
+	const sorted = sortObject(categories, ([, a], [, b]) => {
+		return b.length - a.length;
+	});
+	showSignLists(...Object.entries(sorted).map(([name, signs]) => {
+		return signs.length > 4 ? { [name]: signs } : { "": signs };
+	}));
 };
 
 const showAllSigns = () => {	

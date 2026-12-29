@@ -51,11 +51,30 @@ body:not(.searching) {
 	}
 }
 
+#signs {
+	display: flex;
+	flex-direction: column;
+}
+
+section {
+	padding: 0.5em;
+	border-block: 1px #bbb solid;
+}
+
+h2 {
+	margin-top: -0.2em;
+	padding-bottom: 0.3em;
+}
+
 ul {
 	display: grid;
 	list-style: none;
 	grid-template-columns: repeat(4, 1fr);
 	gap: 0.1em;
+
+	h2 {
+		display: none;
+	}
 
 	li {
 		font-size: 0.8em;

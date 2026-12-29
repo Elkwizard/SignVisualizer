@@ -378,10 +378,10 @@ intervals.continuous(time => {
 
 		ui.textMode = TextMode.TOP_RIGHT;
 		ui.draw(Color.BLACK).text(
-			Font.Arial30,
+			Font.Arial60,
 			getSignName(selectedSign[activeSign])
 				.replace("#", "1, 2, 3"),
-			width - 10, 10
+			width - 20, 20
 		);
 
 		if (search.active) {
