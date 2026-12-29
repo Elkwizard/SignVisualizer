@@ -780,7 +780,7 @@ const getDualName = sign => {
 	sign = getPrimaryDual(sign);
 	const name = getSignName(sign);
 	const dual = getDual(sign);
-	if (dual) return `${name}/${getSignName(dual)}`;
+	if (dual) return `${name} / ${getSignName(dual)}`;
 	return name;
 };
 
@@ -2239,6 +2239,7 @@ signs.Read = signs.Tense
 	.Then(sign => sign
 		.withDistance(PALM_WIDTH + KNUCKLE_WIDTH)
 		.turn
+		.lower(PALM_WIDTH / 2)
 	)
 	.withTiming(GROW_TIMING);
 
@@ -2346,6 +2347,8 @@ signs.Quote = Sign.heldUp(HandPosition.QUOTE, 0.5)
 	.yaw(0.2)
 	.withTiming(GLANCE_TIMING);
 
+signs.Unquote = dual.Quote.swap;
+
 signs.PhoneticQuote = use.Quote
 	.start
 	.ArcTo(Vector3.right, 1.5)(sign => sign
@@ -2353,6 +2356,8 @@ signs.PhoneticQuote = use.Quote
 		.yaw(0.5, false)
 	)
 	.withTiming(SWEEP_TIMING);
+
+signs.PhoneticUnquote = dual.PhoneticQuote.swap;
 
 signs.Hyponym = signs.Same
 	.unturn
