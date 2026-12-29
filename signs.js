@@ -2497,7 +2497,7 @@ signs.Write = signs.No
 		.withTiming(TAP_TIMING);
 	
 	use.Forget, signs.Remember = signs.Know
-		.start
+		.end
 		.All(tap)
 		.palmward(KNUCKLE_WIDTH)
 		.inward(KNUCKLE_WIDTH * 3)
