@@ -17,6 +17,26 @@ const lerp = (a, b, t) => {
 	return t > 0.5 ? b : a;
 };
 
+const lerpPoses = (a, b, t) => {
+	const toTransform = a => Transform3D.fromRigidMatrix(getSimpleWristInfo(a).transform);
+	const fromTransform = a => toSimpleWrist({
+		position: a.position,
+		pointer: a.right,
+		thumb: a.up,
+		toElbow: Vector3.left
+	});
+	const to = a => ({
+		...a,
+		transform: toTransform(a),
+	});
+	const from = a => ({
+		...a,
+		...fromTransform(a.transform),
+	});
+
+	return from(lerp(to(a), to(b), t));
+};
+
 const samplePose = (keyframes, time, handle = x => x) => {
 	let totalTime = keyframes[0].in;
 	for (let i = 0; i < keyframes.length; i++) {
@@ -38,7 +58,7 @@ const samplePose = (keyframes, time, handle = x => x) => {
 			t
 		);
 
-		return lerp(handle(curr), handle(next), easedT);
+		return lerpPoses(handle(curr), handle(next), easedT);
 	}
 
 	return null;
