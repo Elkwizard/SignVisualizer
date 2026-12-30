@@ -6,10 +6,12 @@ const lerp = (a, b, t) => {
 		if (Array.isArray(a))
 			return a.map((v, i) => lerp(v, b[i], t));
 
-		const result = Object.fromEntries(
-			Object.entries(a)
-				.map(([key, v]) => [key, lerp(v, b[key], t)])
-		);
+		const result = a.get?.() ?? Object.fromEntries(Object.entries(a));
+		for (const [key, vA] of Object.entries(a)) {
+			const vB = b[key];
+			result[key] = vA.constructor.lerp?.(vA, vB, t) ?? lerp(vA, vB, t);
+		}
+		
 		Object.setPrototypeOf(result, Object.getPrototypeOf(a));
 		return result;
 	}
