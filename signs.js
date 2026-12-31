@@ -1070,7 +1070,10 @@ signs.Possessive = signs.I
 	.away(-PALM_WIDTH)
 	.roll(-0.5)
 	.yaw(-0.1)
-	.raise(PALM_HEIGHT);
+	.raise(PALM_HEIGHT)
+	.After.is.thumbward(-PALM_HEIGHT)
+	.withTiming(SWING_TIMING)
+	.audible;
 
 signs.Possessed = use.Possessive
 	.Then.is.withHandShape(HandPosition.NUMBER_1);
