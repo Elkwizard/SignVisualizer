@@ -2332,7 +2332,7 @@ signs.Sign = signs.How
 	.repeat(2)
 	.for(1);
 
-signs.Word = dual.Sign
+signs.Word = use.Sign
 	.withHandShape(HandPosition.CUP)
 	.pitch(-0.4);
 
