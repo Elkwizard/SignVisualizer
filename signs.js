@@ -1640,8 +1640,6 @@ signs.Fail = use.Make
 	.withTiming(GLANCE_TIMING)
 	.audible;
 
-	throw 5;
-
 signs.Miss = use.Make
 	.Left.End(sign => sign
 		.turn
