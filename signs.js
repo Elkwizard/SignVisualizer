@@ -715,9 +715,9 @@ const signs = createDependencyAccessor(dependencyEnforcedSigns, dependencyGraph)
 const use = createDependencyAccessor(signs, useGraph);
 const dual = createDependencyAccessor(use, dualGraph);
 const plural = createDependencyAccessor(use, pluralGraph);
-const mapDuals = ([a, b], [srcA, srcB], fn) => {
-	signs[a] = fn(use[srcA]);
-	dual[a], signs[b] = fn(use[srcB]);
+const mapDuals = ([a, b], [srcA, srcB], fn, from = use) => {
+	signs[a] = fn(from[srcA]);
+	dual[a], signs[b] = fn(from[srcB]);
 };
 const addEdge = (graph, a, b) => {
 	graph.getOrInsert(a, new Set()).add(b);
@@ -1151,20 +1151,29 @@ signs.Very = Sign.simple({
 		).withTiming(SWING_TIMING);
 	};
 
-	const UP = {
-		position: BESIDE_HEAD,
-		pointer: new Vector3(-0.1, -1, 0),
-		roll: -1
-	};
-
-	signs.This = toss(new Vector3(0.2, -1, -0.7), -Math.PI, UP);
-	signs.These = plural.This.withHandShape(HandPosition.NUMBER_2);
-
-	use.This, signs.That = toss(new Vector3(0.5, -1, 0.7), 0.5, UP);
-	signs.Those = plural.That.withHandShape(HandPosition.NUMBER_2);
+	signs.This = Sign.heldUp(HandPosition.NUMBER_1, Math.PI / 2)
+		.away(PALM_HEIGHT)
+		.Then(sign => sign
+			.yaw(-0.8)
+			.at(signs.Back.swap.end.center)
+		)
+		.End.is.with({ ease: overshoot })
+		.withTiming(SWING_TIMING);
+	
+	signs.That = dual.This
+		.spun(Math.PI, signs.This.start)
+		.turnOver;
+	
+	mapDuals(
+		["These", "Those"], ["This", "That"],
+		sign => sign
+			.unturn
+			.withHandShape(HandPosition.NUMBER_2),
+		plural
+	);
 
 	const DOWN = {
-		...UP,
+		roll: -1,
 		pointer: new Vector3(0.2, 0, 1),
 		position: BIG_CIRCLE.at(0.6)
 	};

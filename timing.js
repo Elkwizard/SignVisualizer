@@ -165,7 +165,7 @@ const getSequenceTiming = keyframes => {
 
 const overshoot = t => {
 	const L = 1.1;
-	const T = 0.8;
+	const T = 0.7;
 	if (t < T)
 		return Number.lerp(
 			0, L,
