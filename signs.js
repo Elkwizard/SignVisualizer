@@ -2043,7 +2043,7 @@ signs.Both = signs.No.both
 	.After.is.further(PALM_HEIGHT)
 	.Then.as(signs.No.both
 		.withHandShape(HandPosition.FLAT)
-		.turnOver
+		.unturnOver
 	)
 	.withTiming(BOUNCE_TIMING);
 
