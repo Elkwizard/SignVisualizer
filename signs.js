@@ -1633,7 +1633,10 @@ signs.Object = use.Able
 signs.Tense = signs.Small.end
 	.with({ pointer: Vector3.forward })
 	.yaw(-Math.PI / 4)
-	.Then.is.withDistance(PALM_THICKNESS)
+	.Then(sign => sign
+		.withHandShape(HandPosition.BOARD)
+		.withDistance(PALM_THICKNESS)
+	)
 	.withTiming(SWING_TIMING)
 	.audible;
 
@@ -2476,7 +2479,8 @@ signs.Sleep = signs.Tense
 	.end
 	.onHead(new Vector3(1, 0.5, 1), 1.7)
 	.spun(Vector3.z(0.5))
-	.yaw(-1);
+	.yaw(-1)
+	.withTiming(GESTURE_TIMING);
 
 signs.Synonym = Sign.heldUp(HandPosition.FLAT)
 	.raise(PALM_HEIGHT)

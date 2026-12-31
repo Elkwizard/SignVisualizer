@@ -46,6 +46,11 @@ const completeHandShape = ({
 
 const HandPosition = { };
 
+HandPosition.BOARD = completeHandShape({
+	thumbBend: 0,
+	thumbExtension: 0,
+	fingerBends: [0, 0, 0, 0]
+});
 HandPosition.FLAT = completeHandShape({
 	thumbBend: 0,
 	thumbExtension: 0,
