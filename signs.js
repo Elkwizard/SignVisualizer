@@ -2485,11 +2485,11 @@ signs.Sleep = signs.Tense
 	.yaw(-1)
 	.withTiming(GESTURE_TIMING);
 
-signs.Synonym = Sign.heldUp(HandPosition.FLAT)
+signs.Synonym = Sign.heldUp(HandPosition.BOARD)
 	.raise(PALM_HEIGHT)
 	.both;
 
-signs.Stop = Sign.heldUp(HandPosition.FLAT)
+signs.Stop = Sign.heldUp(HandPosition.BOARD)
 	.away(PALM_HEIGHT);
 
 signs.Lone = signs.Tense
