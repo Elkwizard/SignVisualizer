@@ -64,7 +64,7 @@ for (const [side, act] of [
 }
 
 const getSimpleName = sign => getSignName(sign)
-	.replace(/[^a-z# ]/iv, "")
+	.replace(/[^a-z# ]/ig, "")
 	.trim();
 
 const getMetaDefinition = sign => {
