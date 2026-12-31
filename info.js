@@ -18,7 +18,7 @@ const META_DEFINITIONS = {
 	"Load #":
 		`Replace with the word in array slot #`,
 	"Tense":
-		`Along with the previous/simultaneous time word, this gives the tense for a verb.
+		`Along with the previous time word, this gives the tense for a verb.
 		[X][Before][Tense] is past tense of X
 		[X][Now][Tense] is present progressive (-ing) tense of X
 		[After][Tense] is just the word “will”`,
