@@ -1988,7 +1988,10 @@ signs.Use = signs.Help
 		.yaw(-0.4)
 		.End.is.thumbward(-HAND_LENGTH * 0.65)
 		.withTiming(SETTLE_TIMING)
-		.Then.ArcTo(Vector3.up, 2).is.thumbward(HAND_LENGTH * 0.65)
+		.Then.ArcTo(Vector3.up, 2)(sign => sign
+			.thumbward(HAND_LENGTH * 0.65)
+			.inward(KNUCKLE_WIDTH)
+		)
 	)
 	.Right(sign => sign
 		.withHandShape(HandPosition.FLAT)
