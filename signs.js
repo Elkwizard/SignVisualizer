@@ -1462,7 +1462,8 @@ signs.Object = use.Able
 		.withHandShape(HandPosition.FLAT)
 		.Left(sign => sign
 			.turn
-			.lower(KNUCKLE_WIDTH * 2)
+			.yaw(0.3, false)
+			.lower(KNUCKLE_WIDTH * 1.5)
 			.After.is.raise(HAND_LENGTH)
 		)
 		.withTiming(SWING_TIMING);
@@ -1490,7 +1491,10 @@ signs.Object = use.Able
 		.unturn
 		.spun(0.6, sign.right)
 		.Right.is.withHandShape(HandPosition.FIST)
-		.Left.is.raise(KNUCKLE_WIDTH)
+		.Left(sign => sign
+			.End.is.withHandShape(HandPosition.NUMBER_5)
+			.raise(KNUCKLE_WIDTH)
+		)
 	);
 
 	signs.Fast = signs.New
@@ -1506,11 +1510,12 @@ signs.Object = use.Able
 	signs.Slow = dual.Fast.backward;
 
 	signs.Time = use.Now
-		.Left.is.withFrames([
-			time(-0.1),
-			time(0.1)
-		])
-		.repeat(2)
+		.end
+		.Left(sign => sign
+			.After.is.inward(PALM_HEIGHT)
+			.End.is.outward(PALM_HEIGHT)
+		)
+		.return
 		.withTiming(Sign.evenTiming)
 
 	signs.Yet = signs.Now
@@ -1533,9 +1538,9 @@ signs.Object = use.Able
 		.end
 		.Left(sign => sign
 			.outward(PALM_HEIGHT)
-			.raise(KNUCKLE_WIDTH * 3)
+			.raise(PALM_WIDTH)
 			.unturn
-			.thumbward(-KNUCKLE_WIDTH)
+			.thumbward(-KNUCKLE_WIDTH * 1.5)
 		)
 		.After.Left.is.thumbward(-HAND_LENGTH)
 		.Right.is.withHandShape(HandPosition.MITTEN)
@@ -1547,7 +1552,6 @@ signs.Object = use.Able
 		.Then.Left.is.thumbward(-HAND_LENGTH)
 		.withTiming(DOUBLE_STRIKE_TIMING);
 
-	
 	signs.Ever = use.Now
 		.end
 		.Left(sign => sign
@@ -1557,17 +1561,18 @@ signs.Object = use.Able
 		.Then.Left.is.thumbward(HAND_LENGTH)
 		.withTiming(SWING_TIMING);
 
-	// wrong timing
-	signs.When = use.What
+	signs.When = signs.Same
+		.start
+		.raise(HAND_LENGTH)
 		.Then.as(
 			use.Now
-			.end
-			.Left.is.turn
-			.raise(HAND_LENGTH)
+				.end
+				.Left.is.turn
+				.raise(HAND_LENGTH)
 		)
-		.Then.as(signs.What)
+		.Then.as(use.What)
 		.lower(HAND_LENGTH)
-		.withTiming(BOUNCE_TIMING);
+		.withTiming(Sign.createTiming(0.3, 0.1, 0.15, 0.45));
 }
 
 signs.Tense = signs.Small.end
@@ -1634,6 +1639,8 @@ signs.Fail = use.Make
 	.Then.as(signs.Hope.end)
 	.withTiming(GLANCE_TIMING)
 	.audible;
+
+	throw 5;
 
 signs.Miss = use.Make
 	.Left.End(sign => sign
