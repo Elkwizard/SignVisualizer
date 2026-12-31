@@ -208,7 +208,7 @@ const stopSearch = () => {
 setupUI();
 
 
-const VIEW_CENTER = new Vector3(0, 7, 0);
+const VIEW_CENTER = new Vector3(0, 3, 0);
 scene.camera.direction = Vector3.backward;
 scene.camera.position = VIEW_CENTER.minus(scene.camera.direction.times(60));
 
@@ -377,12 +377,23 @@ intervals.continuous(time => {
 			changeDirection(() => Vector3.backward);
 
 		ui.textMode = TextMode.TOP_RIGHT;
+		const name = getSignName(selectedSign[activeSign]);
 		ui.draw(Color.BLACK).text(
-			Font.Arial60,
-			getSignName(selectedSign[activeSign])
-				.replace("#", "1, 2, 3"),
+			new Font(60, "GFS Didot"),
+			name.replace("#", "1, 2, 3"),
 			width - 20, 20
 		);
+
+		const def = getDefinition(selectedSign[activeSign]);
+		if (def) {
+			ui.textMode = TextMode.BOTTOM_LEFT;
+			ui.draw(Color.BLACK).text(
+				new Font(25, "Quicksand"),
+				`Effect:\n${def}`,
+				scene.camera.lens.viewport.x + 20,
+				height - 20
+			);
+		}
 
 		if (search.active) {
 			const drawPath = (color, path) => {
