@@ -736,19 +736,21 @@ const findReachable = (graph, node) => {
 			.flatMap(neighbor => [...findReachable(graph, neighbor)])
 	]);
 };
-const getDual = node => {
-	for (const [a, [b]] of dualGraph) {
+const getDual = (node, graph = dualGraph) => {
+	for (const [a, [b]] of graph) {
 		if (node === a) return b;
 		if (node === b) return a;
 	}
 };
-const getPrimaryDual = sign => {
-	if (dualGraph.has(sign)) return getDual(sign);
+const getPrimaryDual = (sign, graph = dualGraph) => {
+	if (graph.has(sign)) return getDual(sign, graph);
 	return sign;
 };
-const getSecondaryDual = sign => {
-	return getDual(getPrimaryDual(sign));
+const getSecondaryDual = (sign, graph = dualGraph) => {
+	return getDual(getPrimaryDual(sign, graph), graph);
 };
+const getSingular = sign => getPrimaryDual(sign, pluralGraph);
+const getPlural = sign => getSecondaryDual(sign, pluralGraph);
 const getVariantSets = () => {
 	const users = invertGraph(useGraph);
 	const sets = new Set();
@@ -779,11 +781,18 @@ const getSignName = sign => {
 		
 	return "unknown";
 };
+const getPluralName = sign => {
+	let result = getSignName(sign);
+	const plural = getPlural(sign);
+	if (plural && plural !== sign)
+		result += "*";
+	return result;
+};
 const getDualName = sign => {
 	sign = getPrimaryDual(sign);
-	const name = getSignName(sign);
+	const name = getPluralName(sign);
 	const dual = getDual(sign);
-	if (dual) return `${name} / ${getSignName(dual)}`;
+	if (dual) return `${name} / ${getPluralName(dual)}`;
 	return name;
 };
 

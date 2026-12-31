@@ -21,6 +21,17 @@ const sortObject = (object, sort) => {
 };
 
 const showSignLists = (...lists) => {
+	const pluralsOf = sign => {
+		const plural = getPlural(sign);
+		if (plural) return [sign, plural];
+		return [sign];
+	};
+	const dualsOf = sign => {
+		const dual = getDual(sign);
+		if (dual) return [sign, dual];
+		return [sign];
+	};
+
 	$("#signs").innerHTML = "";
 	for (const list of lists) {
 		for (const name in list) {
@@ -35,11 +46,9 @@ const showSignLists = (...lists) => {
 			for (const sign of signs) {
 				const button = create("li", "sign", getDualName(sign));
 				button.addEventListener("mouseenter", () => {
-					if (getDual(sign)) {
-						selectedSign = [getPrimaryDual(sign), getSecondaryDual(sign)];
-					} else {
-						selectedSign = [sign];
-					}
+					selectedSign = [sign]
+						.flatMap(dualsOf)
+						.flatMap(pluralsOf);
 				});
 				ul.appendChild(button);
 			}
@@ -59,10 +68,24 @@ const showSignsBy = criterion => {
 const showCategorizedSigns = () => {
 	const MISC = "Miscellaneous";
 	const categories = { [MISC]: [] };
-	for (const variants of getVariantSets()) {
-		const ordered = [...new Set([...variants].map(getPrimaryDual))];
-		const category = ordered.length > 1 ? `Derived from [${getDualName(ordered[0])}]` : MISC;
-		(categories[category] ??= []).push(...ordered);
+	const variantSets = [...getVariantSets()]
+		.map(variants => {
+			return [...new Set([...variants].map(sign =>
+				getPrimaryDual(getSingular(sign))
+			))];
+		});
+	const signToSet = new Map();
+	for (const variants of variantSets) {
+		for (const variant of variants) {
+			const set = signToSet.get(variant);
+			if (variants.length > (set?.length ?? 0))
+				signToSet.set(variant, variants);
+		}
+	}
+	for (const ordered of variantSets) {
+		const included = ordered.filter(sign => signToSet.get(sign) === ordered);
+		const category = included.length > 1 ? `Derived from [${getDualName(included[0])}]` : MISC;
+		(categories[category] ??= []).push(...included);
 	}
 	const sorted = sortObject(categories, ([, a], [, b]) => {
 		return b.length - a.length;
