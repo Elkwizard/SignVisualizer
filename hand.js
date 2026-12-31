@@ -238,6 +238,12 @@ const generalHand = (shape = {}, left) => {
 
 	renderer.save();
 
+	const PALM_COLOR = Color.lerp(
+		left ? Color.RED : Color.LIME,
+		Color.WHITE,
+		0.5
+	);
+
 	// palm
 	const centeredPalm = Prism.fromDimensions(
 		PALM_HEIGHT, PALM_WIDTH, PALM_THICKNESS
