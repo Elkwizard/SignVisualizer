@@ -265,7 +265,10 @@ class Sign extends SignAspects {
 		return this.roll(Math.PI / 2);
 	}
 	get turnOver() {
-		return this.roll(Math.PI);
+		return this.roll(-Math.PI * 0.999);
+	}
+	get unturnOver() {
+		return this.roll(Math.PI * 0.999);
 	}
 	get unturn() {
 		return this.roll(-Math.PI / 2);
@@ -634,7 +637,7 @@ class Sign extends SignAspects {
 	static arc(start, end, away, size) {
 		const frameArc = (start, end, away, size) => arc(
 			start.position, end.position, away, size,
-			({ t }) => lerp(start, end, t)
+			({ t }) => lerpPoses(start, end, t)
 		);
 
 		return new Sign(
@@ -1324,18 +1327,6 @@ signs.Put = dual.Take
 signs.Learn = Sign.of(use.Get, use.Know).withTiming(GROW_TIMING);
 signs.Teach = dual.Learn.Left.is.backward;
 
-signs.Go = Sign.keyframed(
-	{ roll: Math.PI / 2 },
-	[],
-	arc(NEAR_CIRCLE.at(0.6), SHOULDER_CIRCLE.at(1), Vector3.down, 1, ({ along, t }) => ({
-		pointer: along,
-		toElbow: bent(0.4 * (1 - t), 0.3 * (1 - t)),
-		hand: lerp(HandPosition.FIST, HandPosition.NUMBER_5, t),
-	}))
-).withTiming(SWING_TIMING);
-
-signs.Come = dual.Go.backward;
-
 signs.Adverbify = Sign.keyframed(
 	{
 		pointer: new Vector3(-1, 0, 0.7),
@@ -1602,6 +1593,21 @@ signs.By = use.With
 	.After(sign => sign.unturn.further(HAND_LENGTH))
 	.withTiming(SWING_TIMING);
 
+signs.Go = signs.With
+	.left.start
+	.inward(HAND_LENGTH)
+	.palmward(-PALM_HEIGHT)
+	.ArcTo(Vector3.down, 1)(sign => sign
+		.inward(HAND_LENGTH)
+	)
+	.End.ArcTo(Vector3.down, 1.5)(sign => sign
+		.withHandShape(HandPosition.NUMBER_5)
+		.outward(UPPER_ARM_LENGTH)
+	)
+	.withTiming(SOLID_SWEEP_TIMING);
+
+signs.Come = dual.Go.backward;
+
 signs.Make = signs.With
 	.Left.is.start
 	.Right.is.end
@@ -1765,7 +1771,7 @@ signs.But = signs.Place
 	.start
 	.withHandShape(HandPosition.CUP)
 	.away(HAND_LENGTH)
-	.ArcTo(Vector3.up, 2)(sign => sign.across.turnOver)
+	.ArcTo(Vector3.up, 2)(sign => sign.across.unturnOver)
 	.withTiming(PUSHED_TIMING);
 
 signs.Number = (n, both = false) => {
@@ -1775,12 +1781,12 @@ signs.Number = (n, both = false) => {
 				.both
 				.Left.is.withHandShape(HandPosition.FIST)
 			)
-			.If(n > 2).Right.is.turnOver
+			.If(n > 2).Right.is.unturnOver
 
 	if (n <= 10)
 		return signs.Number(5)
 			.Left.as(signs.Number(n - 5).swap)
-			.If(n === 10).is.turnOver;
+			.If(n === 10).is.unturnOver;
 
 	return signs.Number(10)
 		.After.is.withHandShape(HandPosition.FIST)
@@ -2247,7 +2253,7 @@ signs.See = signs.Who
 	.withHandShape(HandPosition.NUMBER_2)
 	.away(PALM_HEIGHT)
 	.lower(KNUCKLE_WIDTH * 3)
-	.Then.is.roll(-3.1)
+	.Then.is.turnOver
 	.pitch(0.6)
 	.withTiming(FOLLOW_THROUGH_TIMING);
 

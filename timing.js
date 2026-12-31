@@ -19,12 +19,13 @@ const lerp = (a, b, t) => {
 	return t > 0.5 ? b : a;
 };
 
+
 const lerpPoses = (a, b, t) => {
-	const toTransform = a => Transform3D.fromRigidMatrix(getSimpleWristInfo(a).transform);
+	const toTransform = a => Transform3D.fromRigidMatrix(getSimpleWristInfo(a, true).transform);
 	const fromTransform = a => toSimpleWrist({
-		position: a.position,
+		position: a.position.get(),
 		pointer: a.right,
-		thumb: a.up,
+		thumb: a.down,
 		toElbow: Vector3.left
 	});
 	const to = a => ({
