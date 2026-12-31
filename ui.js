@@ -25,7 +25,7 @@ const showSignLists = (...lists) => {
 	for (const list of lists) {
 		for (const name in list) {
 			const section = create("section");
-			const signs = list[name];
+			const signs = new Set(list[name].map(Duality.primary));
 			if (name) {
 				const h2 = create("h2", "", name);
 				section.appendChild(h2);
