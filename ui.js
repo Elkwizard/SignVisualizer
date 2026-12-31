@@ -54,7 +54,8 @@ const showSignsBy = criterion => {
 
 const showCategorizedSigns = () => {
 	const MISC = "Miscellaneous";
-	const categories = { [MISC]: [] };
+	const META = "Meta";
+	const categories = { [META]: [], [MISC]: [] };
 	const variantSets = [...getVariantSets()]
 		.map(variants => {
 			return [...new Set([...variants].map(Duality.primary))];
@@ -69,7 +70,14 @@ const showCategorizedSigns = () => {
 	}
 	for (const ordered of variantSets) {
 		const included = ordered.filter(sign => signToSet.get(sign) === ordered);
-		const category = included.length > 1 ? `Derived from [${getDualName(included[0])}]` : MISC;
+		const sign = included[0];
+		let category = MISC;
+		if (getMetaDefinition(sign)) {
+			category = META;
+		} else if (included.length > 1) {
+			category = `Derived from [${getSignName(sign)}]`;
+		}
+		
 		(categories[category] ??= []).push(...included);
 	}
 	const sorted = sortObject(categories, ([, a], [, b]) => {
