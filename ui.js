@@ -21,17 +21,6 @@ const sortObject = (object, sort) => {
 };
 
 const showSignLists = (...lists) => {
-	const pluralsOf = sign => {
-		const plural = getPlural(sign);
-		if (plural) return [sign, plural];
-		return [sign];
-	};
-	const dualsOf = sign => {
-		const dual = getDual(sign);
-		if (dual) return [sign, dual];
-		return [sign];
-	};
-
 	$("#signs").innerHTML = "";
 	for (const list of lists) {
 		for (const name in list) {
@@ -46,9 +35,7 @@ const showSignLists = (...lists) => {
 			for (const sign of signs) {
 				const button = create("li", "sign", getDualName(sign));
 				button.addEventListener("mouseenter", () => {
-					selectedSign = [sign]
-						.flatMap(dualsOf)
-						.flatMap(pluralsOf);
+					selectedSign = Duality.versions(sign);
 				});
 				ul.appendChild(button);
 			}
@@ -70,9 +57,7 @@ const showCategorizedSigns = () => {
 	const categories = { [MISC]: [] };
 	const variantSets = [...getVariantSets()]
 		.map(variants => {
-			return [...new Set([...variants].map(sign =>
-				getPrimaryDual(getSingular(sign))
-			))];
+			return [...new Set([...variants].map(Duality.primary))];
 		});
 	const signToSet = new Map();
 	for (const variants of variantSets) {

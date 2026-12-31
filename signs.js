@@ -692,12 +692,59 @@ const createDependencyAccessor = (record, graph) => {
 		}
 	});
 };
+class Duality {
+	static dualities = [];
+	constructor() {
+		this.graph = new Map();
+	}
+	versions(node) {
+		const a = this.primary(node);
+		const b = this.secondary(node);
+		return b ? [a, b] : [a];
+	}
+	hasDual(node) {
+		const dual = this.dual(node);
+		return dual && dual !== node;
+	}
+	dual(node) {
+		for (const [a, [b]] of this.graph) {
+			if (node === a) return b;
+			if (node === b) return a;
+		}
+	}
+	primary(sign) {
+		if (this.graph.has(sign)) return this.dual(sign);
+		return sign;
+	}
+	secondary(sign) {
+		return this.dual(this.primary(sign));
+	}
+	static create() {
+		const duality = new Duality();
+		Duality.dualities.push(duality);
+		return duality;
+	}
+	static versions(sign) {
+		return Duality.dualities.reduceRight(
+			(signs, duality) => signs
+				.flatMap(sign => duality.versions(sign)),
+			[sign]
+		);
+	}
+	static primary(sign) {
+		return Duality.dualities.reduce(
+				(sign, duality) => duality.primary(sign),
+			sign
+		);
+	}
+}
 const dependencies = new Map();
 const dependencyGraph = new Map();
 const variantGraph = new Map();
 const useGraph = new Map();
-const dualGraph = new Map();
-const pluralGraph = new Map();
+const duality = Duality.create();
+const plurality = Duality.create();
+const simplicity = Duality.create();
 const rawSigns = { __proto__: null };
 const dependencyEnforcedSigns = new Proxy(rawSigns, {
 	set(signs, key, value) {
@@ -713,8 +760,9 @@ const dependencyEnforcedSigns = new Proxy(rawSigns, {
 });
 const signs = createDependencyAccessor(dependencyEnforcedSigns, dependencyGraph);
 const use = createDependencyAccessor(signs, useGraph);
-const dual = createDependencyAccessor(use, dualGraph);
-const plural = createDependencyAccessor(use, pluralGraph);
+const dual = createDependencyAccessor(use, duality.graph);
+const plural = createDependencyAccessor(use, plurality.graph);
+const simple = createDependencyAccessor(use, simplicity.graph);
 const mapDuals = ([a, b], [srcA, srcB], fn, from = use) => {
 	signs[a] = fn(from[srcA]);
 	dual[a], signs[b] = fn(from[srcB]);
@@ -736,21 +784,6 @@ const findReachable = (graph, node) => {
 			.flatMap(neighbor => [...findReachable(graph, neighbor)])
 	]);
 };
-const getDual = (node, graph = dualGraph) => {
-	for (const [a, [b]] of graph) {
-		if (node === a) return b;
-		if (node === b) return a;
-	}
-};
-const getPrimaryDual = (sign, graph = dualGraph) => {
-	if (graph.has(sign)) return getDual(sign, graph);
-	return sign;
-};
-const getSecondaryDual = (sign, graph = dualGraph) => {
-	return getDual(getPrimaryDual(sign, graph), graph);
-};
-const getSingular = sign => getPrimaryDual(sign, pluralGraph);
-const getPlural = sign => getSecondaryDual(sign, pluralGraph);
 const getVariantSets = () => {
 	const users = invertGraph(useGraph);
 	const sets = new Set();
@@ -783,15 +816,14 @@ const getSignName = sign => {
 };
 const getPluralName = sign => {
 	let result = getSignName(sign);
-	const plural = getPlural(sign);
-	if (plural && plural !== sign)
+	if (plurality.hasDual(sign))
 		result += "*";
 	return result;
 };
 const getDualName = sign => {
-	sign = getPrimaryDual(sign);
+	sign = duality.primary(sign);
 	const name = getPluralName(sign);
-	const dual = getDual(sign);
+	const dual = duality.dual(sign);
 	if (dual) return `${name} / ${getPluralName(dual)}`;
 	return name;
 };
@@ -977,7 +1009,7 @@ signs.Just = signs.Want.both
 	.withDistance(PALM_HEIGHT)
 	.at(FRONT)
 	.raise(HAND_LENGTH);
-use.Just, signs.SimpleJust = Sign.heldUp(HandPosition.CIRCLE, Math.PI / 2);
+simple.Just, signs.SimpleJust = Sign.heldUp(HandPosition.CIRCLE, Math.PI / 2);
 signs.Close = Sign.heldUp(HandPosition.PINCH, 1.4)
 	.pitch(-0.4)
 	.yaw(0.2);
@@ -1002,12 +1034,14 @@ signs.It = Sign.heldUp(HandPosition.CROSSED);
 signs.SimpleBe = Sign.heldUp(HandPosition.FLAT, Math.PI / 2);
 signs.Be = Sign.of(
 	Sign.heldUp(HandPosition.TIGHT_CURVE, Math.PI / 2).swap,
-	use.SimpleBe
+	signs.SimpleBe
 )
 	.withDistance(KNUCKLE_WIDTH * 4)
 	.away(HAND_LENGTH)
 	.Left.is.lower(KNUCKLE_WIDTH)
 	.lower(HAND_LENGTH);
+
+simple.Be, signs.SimpleBe = signs.SimpleBe;
 
 signs.Back = Sign.simple({
 	pointer: new Vector3(-0.5, -1, 0.6),
