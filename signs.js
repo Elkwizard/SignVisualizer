@@ -1711,7 +1711,10 @@ signs.Negation = signs.By
 	.withDistance(KNUCKLE_WIDTH)
 	.roll(-0.4)
 	.Right.is.yaw(0.1)
-	.withHandShape(HandPosition.CLAW);
+	.After.as(signs.With.start)
+	.withHandShape(HandPosition.NUMBER_5)
+	.Then.is.withHandShape(HandPosition.INTERLEAVE)
+	.withTiming(SWING_TIMING);
 
 signs.ReverseRoles = signs.More
 	.start

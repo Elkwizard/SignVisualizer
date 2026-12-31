@@ -202,26 +202,11 @@ HandPosition.PHONE = completeHandShape({
 	thumbExtension: 0.3,
 	splay: 1
 });
-
-const finger = (baseAngle, angle, ...lengths) => {
-	let point = Vector3.zero;
-	let totalAngle = baseAngle;
-
-	let fingerWidth = FINGER_WIDTH;
-	let knuckleWidth = KNUCKLE_WIDTH;
-
-	for (const length of lengths) {
-		const end = point.plus(Vector3.x(length).rotateXZ(totalAngle));
-
-		renderer.draw(JOINT_COLOR).sphere(point, knuckleWidth / 2);
-		renderer.stroke(FINGER_COLOR, fingerWidth).line(point, end);
-
-		point = end;
-		totalAngle += angle;
-		knuckleWidth *= KNUCKLE_SHRINK;
-		fingerWidth *= FINGER_SHRINK;
-	}
-};
+HandPosition.INTERLEAVE = completeHandShape({
+	splay: 1,
+	baseFingerBends: [0.6, 0.6, 0.6, 0.6],
+	fingerBends: [0.9, 0.9, 0.9, 0.6]
+});
 
 const generalHand = (shape = {}, left) => {
 	const {
@@ -238,11 +223,32 @@ const generalHand = (shape = {}, left) => {
 
 	renderer.save();
 
+	const color = left ? Color.RED : Color.LIME;
 	const PALM_COLOR = Color.lerp(
-		left ? Color.RED : Color.LIME,
-		Color.WHITE,
-		0.5
+		color, Color.WHITE, 0.5
 	);
+	const FINGER_COLOR = Color.lerp(color, Color.WHITE, 0.8);
+	const JOINT_COLOR = Color.WHITE;
+	
+	const finger = (baseAngle, angle, ...lengths) => {
+		let point = Vector3.zero;
+		let totalAngle = baseAngle;
+
+		let fingerWidth = FINGER_WIDTH;
+		let knuckleWidth = KNUCKLE_WIDTH;
+
+		for (const length of lengths) {
+			const end = point.plus(Vector3.x(length).rotateXZ(totalAngle));
+
+			renderer.draw(JOINT_COLOR).sphere(point, knuckleWidth / 2);
+			renderer.stroke(FINGER_COLOR, fingerWidth).line(point, end);
+
+			point = end;
+			totalAngle += angle;
+			knuckleWidth *= KNUCKLE_SHRINK;
+			fingerWidth *= FINGER_SHRINK;
+		}
+	};
 
 	// palm
 	const centeredPalm = Prism.fromDimensions(
