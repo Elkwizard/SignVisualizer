@@ -2109,7 +2109,7 @@ signs.Between = signs.With
 
 signs.Over = signs.On
 	.start
-	.away(PALM_HEIGHT)
+	.away(HAND_LENGTH)
 	.Left(sign => sign
 		.withHandShape(HandPosition.FLAT)
 		.yaw(0.9, false)
