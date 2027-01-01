@@ -75,5 +75,6 @@ const getMetaDefinition = sign => {
 }
 
 const getDefinition = sign => {
+	if (getSignName(sign) === "unknown") return "Unknown";
 	return getMetaDefinition(sign) ?? `Push the sound of the word “${getSimpleName(sign)}”`;
 };

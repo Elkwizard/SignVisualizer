@@ -10,16 +10,6 @@ const padSign = sign => Sign.sequence([
 	REST_SIGN.for(0.5)
 ]);
 
-const signSentence = sentence => {
-	const steps = sentence.split(" ").map(x => {
-		const sign = signs[x];
-		const present = sign.PureThen.is.for(0.2);
-		return { sign, present };
-	});
-	selectedSign = steps.map(sign => sign.sign);
-	signPresentation.set(selectedSign, steps.map(sign => sign.present));
-};
-
 const presentSign = sign => {
 	if (typeof sign === "function")
 		return Sign.sequence(Array.dim(3).map((_, i) => sign(i + 1)));
@@ -29,7 +19,7 @@ const presentSign = sign => {
 
 const signPresentation = new WeakMap();
 let selectedSign = [Object.values(signs).at(-1)];
-signSentence("What Be The Over All Thing I Be Try Now Tense To Do Here Good Ask Object I Just Want People To Get That Talk Now Tense Use Now Tense Sign Sign Just May Be The Best Thing Ever Make Before Tense Do Not You Think");
+signSentence("What is the over+all thing I am try-ing to do here? Good ask-t. I just want people to get that talk-ing use-ing sign sign just may be the best thing ever make-ed. Don't you think?");
 
 const SEARCH_PATH_GRANULARITY = 10;
 
