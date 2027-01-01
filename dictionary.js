@@ -12,8 +12,11 @@ const resolveWord = word => {
 					return [def];
 				return resolveWord(def);
 			}
-			if (piece in signs)
-				return signs[piece];
+			const [sign, arg] = piece.split(":");
+			if (sign in signs) {
+				const value = signs[sign];
+				return arg ? value(arg) : value;
+			}
 			console.error(`Missing '${piece}'`);
 		});
 };
@@ -66,7 +69,9 @@ const NEGATIONS = {
 	"Different": "same-n",
 	"Wake": "sleep-n",
 	"Fake": "real-n",
-	"Whole": "part-n"
+	"Whole": "part-n",
+	"Fix": "break-n",
+	"Last": "ordinal:1-n"
 };
 
 const NOUNS = {
