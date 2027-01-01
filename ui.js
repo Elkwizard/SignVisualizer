@@ -56,7 +56,10 @@ const showCategorizedSigns = () => {
 	const MISC = "Miscellaneous";
 	const META = "Meta";
 	const categories = { [META]: [], [MISC]: [] };
-	const variantSets = [...getVariantSets()]
+	const variantSets = [
+		...getVariantSets(),
+		Object.values(signs).filter(getMetaDefinition)
+	]
 		.map(variants => {
 			return [...new Set([...variants].map(Duality.primary))];
 		});
