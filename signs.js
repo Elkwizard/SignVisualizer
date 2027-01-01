@@ -1272,18 +1272,28 @@ signs.Many = signs.Thing
 	.withHandShape(HandPosition.FIST)
 	.closer(PALM_WIDTH / 2)
 	.Then(sign => sign.both.withHandShape(HandPosition.NUMBER_5))
+	.Right.is.raise(KNUCKLE_WIDTH)
+	.roll(0.3)
+	.Left.Start(sign => sign
+		.unturn
+		.withHandShape(HandPosition.CUP)
+		.pitch(-0.4)
+	)
 	.withTiming(SWING_TIMING);
 
 signs.Much = use.Many
-	.End.is.withHandShape(HandPosition.CUP);
-	
-signs.Some = dual.Much.end.upsideDown.with({
-	pointer: new Vector3(-1, -0.3, 1)
-})
-	.outward(KNUCKLE_WIDTH)
+	.end
+	.withHandShape(HandPosition.CUP)
 	.withTiming(GESTURE_TIMING);
+	
+signs.Some = dual.Much
+	.upsideDown
+	.outward(KNUCKLE_WIDTH)
+	.spun(Vector3.x(-0.6));
 
-signs.Few = dual.Many.turnOver;
+signs.Few = dual.Many
+	.upsideDown
+	.spun(Vector3.x(-0.6));
 
 signs.Hope = signs.Thing
 	.withHandShape(HandPosition.FIST)
