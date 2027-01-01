@@ -20,7 +20,7 @@ const presentSign = sign => {
 const signPresentation = new WeakMap();
 let showPaths = false;
 let selectedSign = [Object.values(signs).at(-1)];
-// signSentence("What is the over+all thing I am try-ing to do here? Good ask-t. I just want people to get that talk-ing use-ing sign sign just may be the best thing ever make-ed. Don't you think?");
+signSentence("What is the over+all thing I am try-ing to do here? Good ask-t. I just want people to get that talk-ing use-ing sign sign just may be the best thing ever make-ed. Don't you think?");
 const SEARCH_PATH_GRANULARITY = 10;
 
 let search = {
@@ -338,13 +338,24 @@ intervals.continuous(time => {
 			}
 			progress = end;
 		}
-		const pose = Sign.sequence(toRender).sample(relativeTime);
+		const sequenceToRender = Sign.sequence(toRender);
+		const pose = sequenceToRender.sample(relativeTime);
 		if (pose) {
 			drawBody(pose);
 			if (showPaths)
 				debugSign(selectedSign[activeSign]);
 		}
 
+		// const N = 1000;
+		// const points = Array.dim(N)
+		// 	.map((_, i) => {
+		// 		const sampled = getSimpleWristInfo(sequenceToRender.sample(i / N * sequenceToRender.duration).right);
+		// 		return getElbow(SHOULDER, getWristPosition(sampled), sampled.toElbow);
+		// 	});
+
+		// for (const x of points)
+		// 	renderer.draw(Color.RED).sphere(x, 0.3);
+		// renderer.stroke(Color.ORANGE, 0.1).connector(points);
 
 		if (lastSign !== selectedSign) {
 			lastSwitchTime = time;

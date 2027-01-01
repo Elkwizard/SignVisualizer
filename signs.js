@@ -368,6 +368,11 @@ class Sign extends SignAspects {
 			right(...this.rightFrames)
 		).of(this);
 	}
+	withTimingOf(sign) {
+		return this
+			.Left.is.withTiming(sign.left.timing)
+			.Right.is.withTiming(sign.right.timing);
+	}
 	withPartial(sign, ...keys) {
 		const partial = frame => Object.fromEntries(
 			keys.map(key => [key, frame[key]])
@@ -559,6 +564,9 @@ class Sign extends SignAspects {
 	}
 	arc(...args) {
 		return this.start.ArcTo(...args).as(this.end);
+	}
+	get line() {
+		return this.Tail.is.end;
 	}
 	onChest(...args) {
 		return this.at(onChest(...args)).positional;
@@ -966,7 +974,10 @@ signs.Sense = use.Feel.withHandShape(HandPosition.CLAW);
 
 signs.Like = use.Small.start
 	.Then.as(Sign.of(
-		signs.Feel.end.swap.across.away(HAND_LENGTH),
+		signs.Feel.end.swap.across
+			.away(KNUCKLE_WIDTH * 2)
+			.move(Vector3.x(PALM_HEIGHT))
+			.lower(KNUCKLE_WIDTH * 2),
 		use.Love.end
 	))
 	.withTiming(SETTLE_TIMING);
@@ -981,10 +992,10 @@ signs.Do = Sign.heldUp(HandPosition.CUP, 1.4)
 
 signs.Not = signs.Same
 	.turnOver
-	.with({ pointer: new Vector3(-1, -1, 0.2) })
-	.outward(FORE_ARM_LENGTH)
 	.withHandShape(HandPosition.FIST)
-	.withTiming(GESTURE_TIMING);
+	.with({ pointer: new Vector3(-1, -1, 0.2) })
+	.outward(FORE_ARM_LENGTH + KNUCKLE_WIDTH * 3)
+	.Left.is.away(-FORE_ARM_WIDTH);
 
 signs.Need = Sign.keyframed(
 	{ hand: HandPosition.CUP },
@@ -1335,28 +1346,34 @@ signs.A = signs.Who
 	.yaw(-Math.PI / 4, false);
 
 signs.Why = Sign.simple({
-	pointer: new Vector3(0.5, -1, 0.2),
+	pointer: new Vector3(0.3, -1, 0.2),
 	roll: Math.PI
 })
 	.onChest(1, -1, -4)
 	.both
-	.outward(ARM_LENGTH * 0.7)
+	.outward(ARM_LENGTH * 1.1)
 	.withTiming(GESTURE_TIMING);
 
-signs.What = signs.Why
-	.lower(UPPER_ARM_LENGTH)
-	.closer(HAND_LENGTH)
-	.roll(-1);
+
+signs.What = signs.Same
+	.unturn
+	.yaw(-Math.PI / 2)
+	.roll(-0.5)
+	.pitch(-0.6)
+	.raise(HAND_LENGTH)
+	.withDistance(SHOULDER_WIDTH + HAND_LENGTH);
 
 signs.Wonder = use.What
-	.roll(1)
+	.roll(0.5)
+	.yaw(0.4)
 	.withDistance(HAND_LENGTH + PALM_HEIGHT)
-	.onHead(new Vector3(0, -1, 0.6), 1.4);
+	.onHead(new Vector3(0, -1, 0.4), 1.4)
+	.with({ toElbow: bent(2, 0.3) });
 
 signs.Where = signs.Let.right
 	.withHandShape(HandPosition.TUCKED_THUMB)
 	.onHead(new Vector3(0, -0.3, 1), 1.25)
-	.yaw(-0.6, false);
+	.yaw(-0.2, false);
 
 signs.Of = signs.Or.start.at(FRONT)
 	.Left.is.turnOver
@@ -1500,14 +1517,19 @@ signs.Object = use.Able
 		.Left(sign => sign
 			.head
 			.raise(PALM_HEIGHT)
-			.Then.is.yaw(Math.PI / 2)
+			.Then(sign => sign
+				.yaw(1.5)
+				.raise(PALM_HEIGHT / 2)
+			)
 		)
+		.further(KNUCKLE_WIDTH)
 		.withTiming(DOUBLE_STRIKE_TIMING);
 
 	use.A, signs.Than = use.Then
 		.Left.End(sign => sign
 			.unturn
 			.withHandShape(HandPosition.FIST)
+			.thumbward(-KNUCKLE_WIDTH * 2)
 		);
 
 	signs.Because = use.Cause
@@ -1515,15 +1537,27 @@ signs.Object = use.Able
 		.Right(sign => sign
 			.head
 			.withTiming(SWING_TIMING)
-			.End.as(Sign.simple(arc(
-				sign.center, FRONT, Vector3.right, Math.PI, ({ t }) => ({
-					pointer: lerp(sign.end.rightFrames[0].pointer, new Vector3(-0.3, 0.2, 1), t),
-					roll: t * Math.PI / 2
-				})
-			)).withTiming(PUSHED_TIMING))
+			.End(sign => sign
+				.ArcTo(Vector3.right, Math.PI)(sign => sign
+					.at(FRONT)
+					.yaw(1.2, false)
+				)
+				.withTiming(PUSHED_TIMING)
+				.tail
+			)
 		);
 
-	signs.Reason = dual.Because.upsideDownMotion.swap;
+	signs.Reason = dual.Because
+		.upsideDownMotion.swap
+		.yaw(1)
+		.Start.is.further(KNUCKLE_WIDTH * 3)
+		.Left(sign => sign
+			.outward(PALM_HEIGHT)
+			.line
+			.End.is.yaw(-1.8, false)
+			.arc(Vector3.right, Math.PI)
+		)
+		.withTimingOf(signs.Because.swap);
 }
 
 { // [Time] signs
@@ -1639,8 +1673,14 @@ signs.Object = use.Able
 				.Left.is.turn
 				.raise(HAND_LENGTH)
 		)
-		.Then.as(use.What)
 		.lower(HAND_LENGTH)
+		.Then.as(
+			use.What
+				.pitch(-0.5)
+				.yaw(2)
+				.lower(PALM_HEIGHT)
+				.away(PALM_HEIGHT)
+		)
 		.withTiming(Sign.createTiming(0.3, 0.1, 0.15, 0.45));
 }
 
@@ -1751,6 +1791,7 @@ signs.Should = Sign.simple({
 signs.Would = signs.Not
 	.right
 	.withHandShape(HandPosition.FIST)
+	.inward(KNUCKLE_WIDTH * 3)
 	.away(-HAND_LENGTH)
 	.Then.is.pitch(0.4)
 	.withTiming(SWING_TIMING);
@@ -1892,6 +1933,7 @@ signs.Occurrences = n => signs.Number(n)
 signs.Store = n => signs.Number(n)
 	.swap
 	.with({ roll: 0 })
+	.away(HAND_LENGTH)
 	.End(sign => sign
 		.End.ArcTo(Vector3.up, 0.4)(sign => sign
 			.pitch(0.9)
@@ -1917,6 +1959,8 @@ signs.TakeWord = n => signs.Small
 signs.Guess = signs.Same
 	.turnOver.across
 	.Then.as(signs.No.both)
+	.Right.is.lower(FORE_ARM_WIDTH)
+	.Left.is.outward(KNUCKLE_WIDTH * 2)
 	.withHandShape(HandPosition.FLAT)
 	.withTiming(SWING_TIMING);
 
@@ -2148,6 +2192,7 @@ signs.Under = dual.Over
 		.withHandShape(HandPosition.FLAT)
 		.spun(Vector3.z(Math.PI), signs.Over.right)
 		.turnOver
+		.away(-PALM_HEIGHT)
 	);
 
 signs.Around = use.Over
@@ -2166,7 +2211,7 @@ signs.About = signs.With
 		.yaw(-1)
 		.pitch(0.2)
 		.raise(PALM_HEIGHT)
-		.ArcTo(Vector3.forward, 6.2).is.move(Vector3.x(KNUCKLE_WIDTH))
+		.ArcTo(Vector3.forward, 6.2).is.move(Vector3.x(-KNUCKLE_WIDTH))
 	)
 	.Right.is.end
 	.withTiming(SWEEP_TIMING);
@@ -2399,13 +2444,15 @@ signs.Bet = signs.Same
 signs.Hear = signs.One
 	.turn
 	.pitch(1)
-	.raise(PALM_HEIGHT)
+	.raise(KNUCKLE_WIDTH * 2)
 	.positional;
 
 signs.Listen = Sign.heldUp(HandPosition.CUP)
 	.pitch(-0.3)
 	.roll(0.3)
-	.onHead(Vector3.right, 1.3);
+	.yaw(-0.3)
+	.onHead(new Vector3(1, 0, 0), 1.5)
+	.with({ toElbow: bent(0, 0.3) });
 
 signs.House = signs.And
 	.Then(sign => sign
@@ -2431,9 +2478,9 @@ signs.Mean = dual.Nice
 signs.Kind = use.Nice
 	.Right.End(sign => sign
 		.raise(HAND_LENGTH)
-		.inward(HAND_LENGTH)
+		.inward(PALM_HEIGHT)
 	)
-	.arc(Vector3.down, 2);
+	.arc(Vector3.down, 1.8);
 
 signs.Quote = Sign.heldUp(HandPosition.QUOTE, 0.5)
 	.Then.is.withHandShape(HandPosition.FIST)
@@ -2449,6 +2496,7 @@ signs.PhoneticQuote = use.Quote
 		.lower(HAND_LENGTH * 2)
 		.yaw(0.5, false)
 	)
+	.away(HAND_LENGTH)
 	.withTiming(SWEEP_TIMING);
 
 signs.PhoneticUnquote = dual.PhoneticQuote.swap;
@@ -2642,6 +2690,7 @@ signs.Fun = Sign.heldUp(HandPosition.FLAT, Math.PI / 2)
 	.both
 	.Left.is.backward
 	.return
+	.away(HAND_LENGTH)
 	.withTiming(Sign.evenTiming);
 
 signs.Try = signs.With

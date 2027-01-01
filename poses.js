@@ -137,7 +137,7 @@ const drawBody = ({ left: leftArm, right: rightArm }) => {
 		const wristInfo = getSimpleWristInfo(local, left);
 
 		renderer.save();
-		arm(localize.times(SHOULDER), wristInfo);
+		arm(localize.times(SHOULDER), wristInfo, left);
 		renderer.drawThrough(wristInfo.transform, () => {
 			generalHand(pose.hand, left);
 		});

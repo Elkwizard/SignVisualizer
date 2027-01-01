@@ -35,6 +35,7 @@ const lerpPoses = (a, b, t) => {
 	const from = a => ({
 		...a,
 		...fromTransform(a.transform),
+		toElbow: a.toElbow
 	});
 
 	return from(lerp(to(a), to(b), t));
