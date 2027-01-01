@@ -92,6 +92,15 @@ const showAllSigns = () => {
 	showSignLists({ "": Object.values(signs) });
 };
 
+const showSignFacts = sign => {
+	const signData = $("#overlay").dataset;
+	const name = getSignName(sign);
+	if (signData.sign === name) return;
+	signData.sign = name;
+	$("#signName").textContent = name;
+	$("#signDefinition").textContent = getDefinition(sign) ?? "";
+};
+
 const setupUI = () => {
 	showCategorizedSigns();
 

@@ -8,14 +8,46 @@
 	font-weight: 500;
 }
 
-#menu {
-	width: 35em;
-	height: 100vh;
-	display: block;
+#wrapper {
+	width: 100dvw;
+	height: 100dvh;
+	display: grid;
 	position: absolute;
 	left: 0;
 	top: 0;
 	z-index: 10;
+	grid-template-columns: 35em auto;
+}
+
+#overlay {
+	display: grid;
+	padding: 1em;
+	padding-top: 0.4em;
+	padding-bottom: 0.8em;
+	width: 100%;
+
+	#signName {
+		align-self: start;
+		justify-self: end;
+		font-family: "GFS Didot", serif;
+		font-size: 50px;
+	}
+
+	#signDefinition {
+		align-self: end;
+		white-space: pre;
+		text-wrap: wrap;
+
+		&::before {
+			content: "Effect:";
+			display: block;
+			font-weight: bold;
+			font-size: 1.1em;
+		}
+	}
+}
+
+#menu {
 	background: white;
 	padding: 1em;
 	overflow: auto;

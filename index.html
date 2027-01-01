@@ -10,18 +10,6 @@
 </head>
 
 <body>
-	<nav id="menu">
-		<header>
-			<h1 id="title">Signs, as decided</h1>
-			<div>
-				<label for="showPaths">Show Paths</label>
-				<input type="checkbox" id="showPaths">
-			</div>
-			<button id="startSearch">✏️ Search</button>
-			<button id="stopSearch">🔎 Go!</button>
-		</header>
-		<main id="signs"></main>
-	</nav>
 	<script>
 		new HengineLoadingStructure()
 			.script("hand.js")
@@ -35,6 +23,24 @@
 			.script("index.js")
 			.load();
 	</script>
+	<div id="wrapper">
+		<nav id="menu">
+			<header>
+				<h1 id="title">Signs, as decided</h1>
+				<div>
+					<label for="showPaths">Show Paths</label>
+					<input type="checkbox" id="showPaths">
+				</div>
+				<button id="startSearch">✏️ Search</button>
+				<button id="stopSearch">🔎 Go!</button>
+			</header>
+			<main id="signs"></main>
+		</nav>
+		<aside id="overlay">
+			<h1 id="signName"></h1>
+			<p id="signDefinition"></p>
+		</aside>
+	</div>
 </body>
 
 </html>

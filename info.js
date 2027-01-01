@@ -63,18 +63,40 @@ for (const [side, act] of [
 		`${act} interpreting signs as referring to their first phoneme (only consonants)`;
 }
 
+const SOUND_DEFINITIONS = {
+	"Singular They": "They",
+	"Plural They": "They",
+	"Plural There": "There"
+};
+
+const SOUND_NOTES = {
+	"There": "When followed by [Be], it is conjugated as “there is,” rather than “there are”",
+	"Plural There": "When followed by [Be], it is conjugated as “there are,” rather than “there is”"
+};
+
 const getSimpleName = sign => getSignName(sign)
 	.replace(/[^a-z# ]/ig, "")
 	.trim();
 
 const getMetaDefinition = sign => {
-	return META_DEFINITIONS[getSimpleName(sign)]
-		?.split("\n")
-		.map(line => line.trim())
-		.join("\n");
-}
+	return META_DEFINITIONS[getSimpleName(sign)];
+};
+
+const getSoundDefinition = sign => {
+	const name = getSimpleName(sign);
+	const sound = SOUND_DEFINITIONS[name] ?? name;
+	return `Push the sound of the word “${sound}”\n${SOUND_NOTES[name] ?? ""}`;
+};
+
+const formatDefinition = def => def
+	.trim()
+	.split("\n")
+	.map(line => line.trim())
+	.join("\n");
 
 const getDefinition = sign => {
 	if (getSignName(sign) === "unknown") return "Unknown";
-	return getMetaDefinition(sign) ?? `Push the sound of the word “${getSimpleName(sign)}”`;
+	return formatDefinition(
+		getMetaDefinition(sign) ?? getSoundDefinition(sign)
+	);
 };

@@ -367,24 +367,7 @@ intervals.continuous(time => {
 		if (keyboard.pressed("s"))
 			changeDirection(() => Vector3.backward);
 
-		ui.textMode = TextMode.TOP_RIGHT;
-		const name = getSignName(selectedSign[activeSign]);
-		ui.draw(Color.BLACK).text(
-			new Font(60, "GFS Didot"),
-			name.replace("#", "1, 2, 3"),
-			width - 20, 20
-		);
-
-		const def = getDefinition(selectedSign[activeSign]);
-		if (def) {
-			ui.textMode = TextMode.BOTTOM_LEFT;
-			ui.draw(Color.BLACK).text(
-				new Font(25, "Quicksand"),
-				`Effect:\n${def}`,
-				scene.camera.lens.viewport.x + 20,
-				height - 20
-			);
-		}
+		showSignFacts(selectedSign[activeSign]);
 
 		if (search.active) {
 			const drawPath = (color, path) => {
