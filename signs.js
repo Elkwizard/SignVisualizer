@@ -2270,9 +2270,12 @@ signs.Choose = use.With
 	.Then.as(signs.With.start)
 	.withHandShape(HandPosition.CUP)
 	.unturn
-	.Then.Left.ArcTo(Vector3.up, 1).is.across
+	.Then.Left.ArcTo(Vector3.up, 1)(sign => sign
+		.across
+		.raise(KNUCKLE_WIDTH)
+	)
 	.Then.is.all;
-
+	
 signs.Work = signs.No
 	.both
 	.Right.is.raise(PALM_HEIGHT)
