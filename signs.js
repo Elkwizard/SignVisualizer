@@ -686,8 +686,7 @@ const createDependencyAccessor = (record, graph) => {
 	return new Proxy(record, {
 		get(signs, key) {
 			const value = signs[key];
-			if (value instanceof Sign)
-				addEdge(dependencies, graph, value);
+			addEdge(dependencies, graph, value);
 			return value;
 		}
 	});
@@ -749,12 +748,10 @@ const rawSigns = { __proto__: null };
 const dependencyEnforcedSigns = new Proxy(rawSigns, {
 	set(signs, key, value) {
 		signs[key] = value;
-		if (value instanceof Sign) {
-			for (const [graph, neighbors] of dependencies)
-				for (const neighbor of neighbors)
-					addEdge(graph, value, neighbor);
-			dependencies.clear();
-		}
+		for (const [graph, neighbors] of dependencies)
+			for (const neighbor of neighbors)
+				addEdge(graph, value, neighbor);
+		dependencies.clear();
 		return true;
 	}
 });
@@ -858,7 +855,8 @@ signs.Same = Sign.simple({
 }).both.withTiming(GESTURE_TIMING);
 
 signs.Other = use.Same
-	.Then.is.further(FORE_ARM_LENGTH)
+	.withDistance(HAND_LENGTH)
+	.Then.is.further(HAND_LENGTH * 1.5)
 	.withTiming(GROW_TIMING);
 
 signs.The = signs.Same.right
@@ -1258,7 +1256,7 @@ signs.Or = Sign.simple({
 		{ pointer: new Vector3(-1, -0.3, 0.5) },
 		{ pointer: new Vector3(-1, 0.3, 1) }
 	)
-	.Then.is.along(new Vector3(0.5, 2, -2), FORE_ARM_LENGTH)
+	.Then.is.along(new Vector3(0.5, 2, -2), HAND_LENGTH * 1.5)
 	.withTiming(FOLLOW_THROUGH_TIMING);
 
 signs.Thing = Sign.simple({
@@ -1384,7 +1382,7 @@ signs.Take = Sign.simple({
 })
 	.swap
 	.Then(sign => sign
-		.away(-FORE_ARM_LENGTH)
+		.away(-HAND_LENGTH * 1.5)
 		.yaw(-0.4, false)
 	)
 	.withTiming(GROW_TIMING);
@@ -1717,7 +1715,7 @@ signs.Fail = use.Make
 signs.Miss = use.Make
 	.Left.End(sign => sign
 		.turn
-		.thumbward(-FORE_ARM_LENGTH)
+		.thumbward(-HAND_LENGTH * 1.5)
 		.away(PALM_HEIGHT)
 	);
 
@@ -1804,25 +1802,27 @@ signs.Real = signs.With
 signs.So = signs.With
 	.end
 	.withHandShape(HandPosition.CONE)
-	.pitch(0.7)
-	.roll(-0.5)
 	.further(HAND_LENGTH)
 	.Left(sign => sign
-		.raise(KNUCKLE_WIDTH * 2)
+		.pitch(0.7)
+		.roll(-0.5)
 		.ArcFrom(Vector3.right, 1.5)(sign => sign
 			.inward(PALM_HEIGHT)
 			.raise(PALM_HEIGHT)
 			.unturn
 		)
 	)
-	.Right.is.raise(PALM_HEIGHT)
+	.Right(sign => sign
+		.roll(-0.9)
+		.raise(PALM_HEIGHT)
+	)
 	.All(sign => sign
-		.Left.End.ArcTo(Vector3.down, 1).as(sign.right.across.swap.turn)
+		.Left.End.ArcTo(Vector3.down, 1).as(
+			sign.right.across.swap.turn
+		)
 	)
 	.Right.is.move(Vector3.x(-PALM_HEIGHT))
-	.Right.Then(sign => sign
-		.move(Vector3.x(-PALM_HEIGHT))
-	)
+	.Right.Then.is.move(Vector3.x(-PALM_HEIGHT))
 	.withTiming(SWEEP_TIMING);
 
 signs.Place = Sign.simple({
@@ -1849,8 +1849,8 @@ signs.Happen = use.Take
 	.for(0.8);
 	
 signs.But = signs.Place
-	.at(FRONT)
 	.start
+	.raise(HAND_LENGTH)
 	.withHandShape(HandPosition.CUP)
 	.away(HAND_LENGTH)
 	.ArcTo(Vector3.up, 2)(sign => sign.across.unturnOver)
@@ -1904,7 +1904,7 @@ signs.Store = n => signs.Number(n)
 		.withTiming(SWEEP_TIMING)
 	);
 
-signs.Load = n => signs.Store(n).backward;
+dual.Store, signs.Load = n => signs.Store(n).backward;
 
 signs.TakeWord = n => signs.Small
 	.Start.is.closer(HAND_LENGTH * 2)

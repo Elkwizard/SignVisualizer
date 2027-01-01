@@ -212,6 +212,12 @@ HandPosition.INTERLEAVE = completeHandShape({
 	baseFingerBends: [0.6, 0.6, 0.6, 0.6],
 	fingerBends: [0.9, 0.9, 0.9, 0.6]
 });
+HandPosition.CONE = completeHandShape({
+	...HandPosition.FOLD,
+	baseFingerBends: [0.8, 0.8, 0.8, 0.8],
+	fingerBends: [0.5, 0.5, 0.5, 0.5],
+	thumbBend: 0.2
+});
 
 const generalHand = (shape = {}, left) => {
 	const {

@@ -1,4 +1,4 @@
-const SHOULDER_WIDTH = ARM_LENGTH * 0.5;
+const SHOULDER_WIDTH = HAND_LENGTH * 2.04;
 const TORSO_HEIGHT = SHOULDER_WIDTH * 1.5;
 const TORSO_THICKNESS = UPPER_ARM_WIDTH * 1.5;
 const NECK_HEIGHT = TORSO_THICKNESS;
@@ -17,7 +17,7 @@ const CHEST_Z_UNIT = KNUCKLE_WIDTH / 2;
 const FRONT_Z = HAND_LENGTH / CHEST_Z_UNIT;
 const BY_SIDE = new Vector3(
 	SHOULDER_WIDTH / 2 + UPPER_ARM_WIDTH * 1.5,
-	ARM_LENGTH * 0.96,
+	HAND_LENGTH * 4,
 	PALM_HEIGHT
 );
 const BESIDE_HEAD = HEAD.position.plus(
@@ -82,7 +82,7 @@ const BIG_CIRCLE = new FlatCircle(
 	FRONT, SHOULDER_WIDTH	
 );
 const SHOULDER_CIRCLE = new FlatCircle(
-	onChest(1, 0, 5), FORE_ARM_LENGTH + HAND_LENGTH
+	onChest(1, 0, 5), HAND_LENGTH * 2.7
 );
 const NEAR_CIRCLE = new FlatCircle(
 	new Vector3(FRONT.x, FRONT.y, 0), SHOULDER_WIDTH * 0.65
@@ -93,7 +93,7 @@ const SMALL_CIRCLE = new FlatCircle(
 	SMALL_CIRCLE_CENTER, SMALL_CIRCLE_RADIUS
 );
 const FRONT_OF_FACE = onHead(new Vector3(0, 0.3, 1), 1.2);
-const HELD_UP = REST_ELBOW.minus(Vector3.y(FORE_ARM_LENGTH + HAND_LENGTH));
+const HELD_UP = REST_ELBOW.minus(Vector3.y(HAND_LENGTH * 2.7));
 
 const reflect = Matrix4.scale(new Vector3(-1, 1, 1));
 
