@@ -97,7 +97,7 @@ const showSignFacts = sign => {
 	const name = getSignName(sign);
 	if (signData.sign === name) return;
 	signData.sign = name;
-	$("#signName").textContent = name;
+	$("#signName").textContent = name.replace("#", "1, 2, 3");
 	$("#signDefinition").textContent = getDefinition(sign) ?? "";
 };
 
