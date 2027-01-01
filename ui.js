@@ -97,6 +97,10 @@ const setupUI = () => {
 
 	$("#title").addEventListener("click", showCategorizedSigns);
 
+	$("#showPaths").addEventListener("change", function () {
+		showPaths = !!this.checked;
+	});
+
 	const syncSearching = () => document.body.classList.toggle("searching", search.active);
 	$("#startSearch").addEventListener("click", () => {
 		startSearch();

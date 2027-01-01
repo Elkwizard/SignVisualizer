@@ -18,8 +18,9 @@ const presentSign = sign => {
 };
 
 const signPresentation = new WeakMap();
+let showPaths = false;
 let selectedSign = [Object.values(signs).at(-1)];
-signSentence("What is the over+all thing I am try-ing to do here? Good ask-t. I just want people to get that talk-ing use-ing sign sign just may be the best thing ever make-ed. Don't you think?");
+// signSentence("What is the over+all thing I am try-ing to do here? Good ask-t. I just want people to get that talk-ing use-ing sign sign just may be the best thing ever make-ed. Don't you think?");
 const SEARCH_PATH_GRANULARITY = 10;
 
 let search = {
@@ -340,7 +341,8 @@ intervals.continuous(time => {
 		const pose = Sign.sequence(toRender).sample(relativeTime);
 		if (pose) {
 			drawBody(pose);
-			debugSign(selectedSign[activeSign]);
+			if (showPaths)
+				debugSign(selectedSign[activeSign]);
 		}
 
 
