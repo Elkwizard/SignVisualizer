@@ -1073,9 +1073,10 @@ signs.Ask = use.Say
 	.Then(sign => sign
 		.away(HAND_LENGTH)
 		.raise(UPPER_ARM_LENGTH)
+		.thumbward(PALM_HEIGHT)
 	)
 	.Start(sign => sign
-		.pitch(0.4)
+		.pitch(0.7)
 		.roll(-0.4)
 	)
 	.withTiming(FOLLOW_THROUGH_TIMING);
