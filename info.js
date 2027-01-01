@@ -1,10 +1,10 @@
 const META_DEFINITIONS = {
 	"Take Word #":
 		`Push the #th word of the guessed phrase`,
-	"Hyponym":
+	"Hypernym":
 		`Replace the last word with a more general one.
 		When quoted, this sign pushes the sound “general”`,
-	"Hypernym":
+	"Hyponym":
 		`Replace the last word with a more specific one.
 		When quoted, this sign pushes the sound “specific”`,
 	"Synonym":
