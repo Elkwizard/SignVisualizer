@@ -985,6 +985,7 @@ signs.Not = signs.Same
 	.turnOver
 	.with({ pointer: new Vector3(-1, -1, 0.2) })
 	.outward(FORE_ARM_LENGTH)
+	.withHandShape(HandPosition.FIST)
 	.withTiming(GESTURE_TIMING);
 
 signs.Need = Sign.keyframed(
@@ -1041,7 +1042,8 @@ signs.Be = Sign.of(
 	.Left.is.lower(KNUCKLE_WIDTH)
 	.lower(HAND_LENGTH);
 
-simple.Be, signs.SimpleBe = signs.SimpleBe;
+simple.Be, signs.SimpleBe = signs.SimpleBe
+	.withHandShape(HandPosition.BOARD);
 
 signs.Back = Sign.simple({
 	pointer: new Vector3(-0.5, -1, 0.6),
@@ -1235,7 +1237,10 @@ signs.Very = Sign.simple({
 signs.Let = signs.More
 	.start
 	.Right.is.turnOver
-	.yaw(-0.3)
+	.yaw(-0.8, false)
+	.Left.is.roll(-0.3)
+	.further(PALM_WIDTH)
+	.raise(PALM_HEIGHT)
 	.withTiming(GESTURE_TIMING);
 
 signs.And = signs.Very
