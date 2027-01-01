@@ -1,41 +1,48 @@
-const signSentence = sentence => {
-	const resolveWord = word => {
-		console.warn(`Resolving '${word}'`);
-		return word
-			.split(/(?=[+`-])/g)
-			.flatMap(piece => {
-				piece = piece
-					.replace("+", "")
-					.capitalize();
-				if (piece in DICTIONARY) {
-					const def = DICTIONARY[piece];
-					if (def instanceof Sign)
-						return [def];
-					return resolveWord(def);
-				}
-				if (piece in signs)
-					return signs[piece];
-				console.error(`Missing '${piece}'`);
-			});
-	};
-
-	const steps = sentence
-		.split(/\s+/g)
-		.filter(Boolean)
-		.flatMap(x => {
-			const end = x.slice(-1);
-			let holdDelay = 0;
-			if (end in STOPS) {
-				holdDelay = STOPS[end];
-				x = x.slice(0, -1);
+const resolveWord = word => {
+	console.warn(`Resolving '${word}'`);
+	return word
+		.split(/(?=[+`-])/g)
+		.flatMap(piece => {
+			piece = piece
+				.replace("+", "")
+				.capitalize();
+			if (piece in DICTIONARY) {
+				const def = DICTIONARY[piece];
+				if (def instanceof Sign)
+					return [def];
+				return resolveWord(def);
 			}
-			const seq = resolveWord(x);
+			if (piece in signs)
+				return signs[piece];
+			console.error(`Missing '${piece}'`);
+		});
+};
+
+const getWords = sentence => sentence
+	.split(/\s+/g)
+	.filter(Boolean)
+	.map(x => {
+		const end = x.slice(-1);
+		let hold = 0;
+		if (end in STOPS) {
+			hold = STOPS[end];
+			x = x.slice(0, -1);
+		}
+		return { seq: resolveWord(x), hold };
+	});
+
+const resolveSentence = sentence => getWords(sentence)
+	.flatMap(word => word.seq);
+
+const signSentence = sentence => {
+	const steps = getWords(sentence)
+		.flatMap(({ seq, hold }) => {			
 			return seq.map((sign, i) => {
 				let present = sign;
 				if (i > 0 || seq.length === 1)
 					present = present.for(present.duration * 0.5);
 				if (i === seq.length - 1)
-					present = present.PureThen.is.for(0.1 + holdDelay);
+					present = present.PureThen.is.for(0.1 + hold);
 				return { sign, present };
 			});
 		});
@@ -131,11 +138,13 @@ const DICTIONARY = {
 	"Couldn't": "could-nt",
 	"Wouldn't": "would-nt",
 	"Shouldn't": "should-nt",
+	"Haven't": "have-nt",
 	"Never": "not+ever",
 	"Kinda": "kind+of",
 	"Almost": "all+most",
 	"Already": "all+ready",
 	"Always": "all+way",
+	"Anyway": "any+way",
 	"Maybe": "may+be",
 	"They": "pluralThey",
 	"Another": "a+other",
